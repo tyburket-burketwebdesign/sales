@@ -981,6 +981,13 @@ table th{font-size:11px;letter-spacing:.4px}
             <div class="row" style="margin-top:10px;gap:6px;align-items:flex-end"><div><label>Area code</label><input id="ph-ac" placeholder="239" style="max-width:90px"></div><div><label>or city</label><input id="ph-city" placeholder="Fort Myers" style="max-width:150px"></div><button class="btn-blue btn-sm" onclick="phSearch()">Find numbers</button><span class="hint" id="ph-price"></span></div>
             <div id="ph-results" style="margin-top:8px"></div></div>
           <div class="card" style="grid-column:span 2"><b style="font-size:15px">&#128274; Team &amp; permissions</b>
+            <div class="row" style="gap:6px;align-items:flex-end;margin-top:8px;padding:10px;background:var(--chip);border-radius:12px">
+              <div><label>Name</label><input id="si-name" placeholder="New rep's name" style="max-width:170px"></div>
+              <div><label>Email</label><input id="si-email" placeholder="them@email.com" style="max-width:210px"></div>
+              <div><label>Territory</label><select id="si-terr"><option value="FLS">SW &amp; South FL</option><option value="FLN">North FL</option><option value="PA">Pennsylvania</option><option value="FL">All Florida</option></select></div>
+              <div><label>Calls from</label><select id="si-cid"></select></div>
+              <button class="btn-go btn-sm" onclick="stInvite()">&#9993;&#65039; Invite</button>
+            </div>
             <div id="st-team" style="margin-top:8px"></div>
             <div class="hint" style="margin-top:10px;line-height:1.7"><b>Sales reps can:</b> dial, build lists, Listing Calls, see the shared pipeline (no money), their own meetings, sequences, past calls, tasks assigned to them, and their own commissions.<br><b>Sales reps cannot:</b> see Business HQ, Clients, Billing &amp; Wave, Referrals, Reports, Rep Performance, Deals &amp; Commissions for others, Settings, delete companies, or any invoice / revenue numbers. Every owner-only request is checked on the server, not just hidden.</div></div>
           <div class="card" style="grid-column:span 2"><b style="font-size:15px">&#128220; Audit log</b><div class="hint">Who did what: deletions, invoices sent, payments, role changes, blocked requests.</div><div id="st-audit" style="margin-top:8px;max-height:360px;overflow:auto"></div></div>
@@ -2834,7 +2841,7 @@ function stLoad(){
       var T={'':'Default','FLS':'SW &amp; South FL','FLN':'North FL','PA':'Pennsylvania','FL':'All Florida'};
       var terrSel='<select style="max-width:140px" onchange="stUser(\''+esc(u.email)+'\',this.value,null)">'+Object.keys(T).map(function(k){return '<option value="'+k+'"'+(u.territory===k?' selected':'')+'>'+T[k]+'</option>';}).join('')+'</select>';
       var numSel='<select style="max-width:170px" onchange="stUser(\''+esc(u.email)+'\',null,this.value)"><option value="">Default line</option>'+(PH.numbers||[]).map(function(n){return '<option value="'+n.phone+'"'+(u.caller_id===n.phone?' selected':'')+'>'+fmtPhone(n.phone)+'</option>';}).join('')+'</select>';
-      return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="hint">'+esc(u.email)+'</div><div class="row" style="gap:4px;margin-top:4px">'+terrSel+numSel+'</div></td><td><select onchange="stRole(\''+esc(u.email)+'\',this.value)" style="max-width:150px"><option value="sdr"'+(u.role!=='owner'?' selected':'')+'>Sales rep</option><option value="owner"'+(u.role==='owner'?' selected':'')+'>Owner (full access)</option></select></td><td>'+u.calls30+'</td><td>'+(u.last_call?fdate(u.last_call):'-')+'</td><td>'+(Number(u.active)?'active':'<span class="hint">disabled</span>')+'</td></tr>'; }).join('')+'</tbody></table><div class="hint" style="margin-top:6px">Invite people and turn seats on or off in Deals &amp; Commissions.</div>';
+      return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="hint">'+esc(u.email)+'</div><div class="row" style="gap:4px;margin-top:4px">'+terrSel+numSel+'</div></td><td><select onchange="stRole(\''+esc(u.email)+'\',this.value)" style="max-width:150px"><option value="sdr"'+(u.role!=='owner'?' selected':'')+'>Sales rep</option><option value="owner"'+(u.role==='owner'?' selected':'')+'>Owner (full access)</option></select></td><td>'+u.calls30+'</td><td>'+(u.last_call?fdate(u.last_call):'-')+'</td><td>'+(Number(u.active)?'active':'<span class="hint">disabled</span>')+'</td></tr>'; }).join('')+'</tbody></table><div class="hint" style="margin-top:6px">Turn seats on or off and resend invites in Money &rarr; Deals &amp; Commissions.</div>';
   });
   api('own.audit').then(function(rows){ $('st-audit').innerHTML=rows.length?'<table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Detail</th></tr></thead><tbody>'+rows.map(function(r){ return '<tr'+(r.act==='blocked'?' style="color:var(--red)"':'')+'><td>'+fdate(r.ts)+' '+new Date(r.ts).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'</td><td>'+esc(r.name||r.who)+'</td><td>'+esc(r.act)+'</td><td>'+esc(r.target)+'</td><td>'+esc(r.detail)+'</td></tr>'; }).join('')+'</tbody></table>':'<div class="hint">Nothing logged yet.</div>'; });
 }
@@ -2983,6 +2990,7 @@ function phLoad(){
       return '<tr><td><b>'+esc(fmtPhone(n.phone))+'</b></td><td>'+esc(n.name||'')+(n.fallbackNote?'<div class="hint">'+esc(n.fallbackNote)+'</div>':'')+'</td><td>'+(n.users.length?esc(n.users.join(', ')):'<span class="hint">nobody</span>')+'</td>'+
         '<td><button class="btn-ghost btn-sm" onclick="phRelease(\''+n.sid+'\',\''+esc(n.phone)+'\')">Release</button></td></tr>'; }).join('')+'</tbody></table>'+
       '<div class="hint" style="margin-top:6px">Missed calls never forward to a cell phone. People we have called ring their rep; everyone else is logged and can leave a voicemail. Unknown callers clear from Missed Calls after 15 minutes.</div>';
+    $('si-cid').innerHTML='<option value="">Default line</option>'+d.numbers.map(function(n){return '<option value="'+n.phone+'">'+fmtPhone(n.phone)+(n.name?' · '+esc(n.name):'')+'</option>';}).join('');
     if(TEAM_ROWS) stLoadTeamOnly();
   }).catch(function(e){ $('ph-list').innerHTML='<div class="hint">'+esc(e.message)+'</div>'; });
 }
@@ -3004,6 +3012,10 @@ function phBuy(num,city){
 function phRelease(sid,num){
   if(!confirm('Release '+fmtPhone(num)+'? Twilio takes it back permanently. Anyone who calls it after this hears that the number is not in service.')) return;
   api('own.phone.release',{sid:sid}).then(function(){ toast('Released.'); phLoad(); stLoad(); }).catch(function(e){ alert(e.message); });
+}
+function stInvite(){
+  var em=$('si-email').value.trim(), nm=$('si-name').value.trim(); if(!em) return toast('Their email first.');
+  api('user.invite',{email:em,name:nm,territory:$('si-terr').value,caller_id:$('si-cid').value}).then(function(d){ $('si-email').value=''; $('si-name').value=''; inviteResult(em,d); stLoad(); }).catch(function(e){ toast(e.message); });
 }
 function stUser(em,terr,cid){
   var u=(TEAM_ROWS||[]).find(function(x){return x.email===em;})||{};
