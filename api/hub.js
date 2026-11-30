@@ -1892,6 +1892,11 @@ module.exports = async function handler(req, res) {
       const token = C.uid();
       await sql`UPDATE invites SET used=1 WHERE email=${em} AND used=0`;
       await sql`INSERT INTO invites (token, email, name, invited_by) VALUES (${token}, ${em}, ${String(P.name || '').trim()}, ${user.email})`;
+      /* pre-set their territory and calling number so they land ready to dial (the seat activates when they accept) */
+      const pTerr = ['PA', 'FL', 'FLS', 'FLN'].includes(String(P.territory || '').toUpperCase()) ? String(P.territory).toUpperCase() : '';
+      const pCid = P.caller_id ? C.twE164(P.caller_id) : '';
+      if (pTerr || pCid) await sql`INSERT INTO users (email, name, role, pass, active, territory, caller_id) VALUES (${em}, ${String(P.name || '').trim()}, 'sdr', '', 0, ${pTerr}, ${pCid})
+        ON CONFLICT (email) DO UPDATE SET territory=${pTerr}, caller_id=${pCid}`;
       const base = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || 'sales-eta-livid.vercel.app');
       const link = base + '/?invite=' + token;
       let emailed = false, emailError = '', emailId = '';
