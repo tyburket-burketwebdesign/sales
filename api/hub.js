@@ -341,6 +341,22 @@ module.exports = async function handler(req, res) {
         audit('user.update', em, terr + ' ' + cid);
         return ok(true);
       }
+      if (a === 'own.prospect.status') {
+        const PR = require('./_lib/prospect.js');
+        let last = null; try { last = JSON.parse(((await sql`SELECT v FROM kv WHERE k='prospect_last'`)[0] || {}).v || 'null'); } catch (e) {}
+        const acct = await PR.serpAccount().catch(() => null);
+        const reps = await sql`SELECT email, name, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND role <> 'owner' ORDER BY name`;
+        return ok({ connected: !!process.env.SERPAPI_KEY, last, reps, industries: PR.INDUSTRIES,
+          account: acct ? { plan: acct.plan_name, left: acct.plan_searches_left != null ? acct.plan_searches_left : acct.total_searches_left, perMonth: acct.searches_per_month, used: acct.this_month_usage } : null });
+      }
+      if (a === 'own.prospect.run') {
+        const PR = require('./_lib/prospect.js');
+        const rep = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE email=${String(P.email || '').toLowerCase()}`)[0];
+        if (!rep) return err('Pick a rep.');
+        const r = await PR.runForRep(rep, { industry: P.industry || '', towns: Number(P.towns) || 3 });
+        audit('prospect.run', rep.email, r.industry + ': ' + r.added + ' added');
+        return ok(r);
+      }
       if (a === 'own.health') {
         const t0 = Date.now(); await sql`SELECT 1`; const db = Date.now() - t0;
         let wave = null; try { wave = JSON.parse(((await sql`SELECT v FROM kv WHERE k='wave_last_sync'`)[0] || {}).v || 'null'); } catch (e) {}
