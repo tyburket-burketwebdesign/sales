@@ -936,7 +936,7 @@ async function waveLedger(sqlFn) {
   return { accts, today };
 }
 
-module.exports = { twilioApi, twilioSyncNumbers, twilioNumberList, verifyLeads, placeTypeFor, waveLedger, waveSync, waveBusiness, waveGql, waveMeta, waveCustomerCreate, waveInvoiceCreate, waveInvoiceApprove, waveInvoiceSend, waveInvoiceGet, wavePaymentCreate, waveInvoiceDelete, waveUpsertInvoice, cleanLeads, domainOf, detectLeadPlatforms, hashPass, docusealTemplate, LP_FEATURES, LP750_EXTRA, sql, ensureSchema, userFromToken, login, sendMail, placesSearch, scrapeEmails, isChain, geocodeCity, placesBiased, inStormZone, twE164, twilioReady, twilioNumbers, twilioToken, upsertCompany, STAGE_RANK, docusealSend, waveLink, kpiTarget, kpiBonus,
+module.exports = { fetchQuick, twilioApi, twilioSyncNumbers, twilioNumberList, verifyLeads, placeTypeFor, waveLedger, waveSync, waveBusiness, waveGql, waveMeta, waveCustomerCreate, waveInvoiceCreate, waveInvoiceApprove, waveInvoiceSend, waveInvoiceGet, wavePaymentCreate, waveInvoiceDelete, waveUpsertInvoice, cleanLeads, domainOf, detectLeadPlatforms, hashPass, docusealTemplate, LP_FEATURES, LP750_EXTRA, sql, ensureSchema, userFromToken, login, sendMail, placesSearch, scrapeEmails, isChain, geocodeCity, placesBiased, inStormZone, twE164, twilioReady, twilioNumbers, twilioToken, upsertCompany, STAGE_RANK, docusealSend, waveLink, kpiTarget, kpiBonus,
                    PRODUCTS, seqTemplates, auditUrl, normPhone, uid,
                    sendProspectMail, prospectReplyTo, prospectBcc, SEQ_GAPS, territoryFor, callerFor, ownerFrom,
                    localCallerFor, stateOfNumber };

@@ -8,7 +8,7 @@ const TOWNS = {
   FLS: ['Fort Myers', 'Cape Coral', 'Naples', 'Punta Gorda', 'Port Charlotte', 'North Port', 'Venice', 'Sarasota', 'Bonita Springs', 'Estero', 'Lehigh Acres', 'Englewood', 'Marco Island', 'Fort Myers Beach', 'Nokomis', 'Arcadia', 'Miami', 'Fort Lauderdale', 'Boca Raton', 'West Palm Beach', 'Homestead', 'Hollywood'],
   FLN: ['Jacksonville', 'St. Augustine', 'Orange Park', 'Gainesville', 'Ocala', 'Tallahassee', 'Daytona Beach', 'Palm Coast', 'Fernandina Beach', 'Jacksonville Beach', 'Lake City', 'Ormond Beach', 'DeLand', 'Panama City', 'Pensacola', 'Fort Walton Beach', 'Destin', 'Middleburg'],
   FL: ['Tampa', 'Orlando', 'Fort Myers', 'Jacksonville', 'Sarasota', 'Lakeland', 'Clearwater', 'Daytona Beach', 'Naples', 'Ocala'],
-  PA: ['Altoona', 'State College', 'Johnstown', 'Hollidaysburg', 'Bedford', 'Huntingdon', 'Lewistown', 'Indiana', 'Somerset', 'Tyrone']
+  PA: ['Altoona', 'State College', 'Johnstown', 'Harrisburg', 'Hollidaysburg', 'Bedford', 'Huntingdon', 'Lewistown', 'Indiana', 'Somerset', 'Greensburg', 'Pittsburgh', 'Carlisle', 'Chambersburg', 'Williamsport', 'Bellefonte', 'Clearfield', 'Tyrone']
 };
 const STATE = { FLS: 'FL', FLN: 'FL', FL: 'FL', PA: 'PA' };
 const INDUSTRIES = ['roofing', 'plumbing', 'HVAC', 'electrician', 'pavers', 'pool service', 'screen enclosure', 'pressure washing', 'landscaping',
@@ -153,3 +153,119 @@ async function debugResolve(email, n) {
   return out;
 }
 module.exports = { debugResolve, runAll, runForRep, serpAccount, INDUSTRIES, TOWNS };
+
+/* ================= Daily 25 for Listing Calls ================= */
+const OWNER_RX = [
+  /(?:owner|founder|co-founder|president|ceo|proprietor|operator)\s*[:,\-–]?\s*(?:is\s+)?([A-Z][a-z]+(?:\s[A-Z]\.?)?\s[A-Z][a-zA-Z'\-]+)/,
+  /([A-Z][a-z]+(?:\s[A-Z]\.?)?\s[A-Z][a-zA-Z'\-]+)\s*[,\-–|]\s*(?:the\s)?(?:owner|founder|co-founder|president|ceo|owner\s*&\s*operator)/i,
+  /(?:founded|started|owned|operated)\s+(?:in\s+\d{4}\s+)?by\s+([A-Z][a-z]+(?:\s[A-Z]\.?)?\s[A-Z][a-zA-Z'\-]+)/,
+  /meet\s+([A-Z][a-z]+(?:\s[A-Z][a-zA-Z'\-]+)?)\s*[,\-–]?\s*(?:the\s)?(?:owner|founder)/i
+];
+const NOT_NAMES = /^(Our|The|Your|This|Free|Call|Contact|Roofing|Plumbing|Home|About|Read|Learn|Get|Best|Licensed|Local|Family|Florida|Pennsylvania|Google|Angi|Thumbtack|Home Advisor)\b/;
+function ownerIn(html) {
+  if (!html) return '';
+  const ld = html.match(/"founder"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]{4,40})"/i) || html.match(/"founder"\s*:\s*"([^"]{4,40})"/i);
+  if (ld) return ld[1].trim();
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  for (const rx of OWNER_RX) { const m = text.match(rx); if (m && !NOT_NAMES.test(m[1]) && m[1].split(' ').length <= 3) return m[1].trim(); }
+  return '';
+}
+async function findOwner(b, slugName) {
+  const by = String(slugName || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){0,2})$/i);
+  if (by) return { name: by[1].replace(/\b\w/g, x => x.toUpperCase()), src: 'listing profile' };
+  if (!b.website) return null;
+  const base = (/^https?:/.test(b.website) ? b.website : 'https://' + b.website).replace(/\/+$/, '');
+  const home = await C.fetchQuick(base, 3500);
+  let n = ownerIn(home); if (n) return { name: n, src: 'website' };
+  const about = (String(home || '').match(/href=["']([^"']*(?:about|team|our-story|meet)[^"']*)["']/i) || [])[1];
+  const url = about ? (/^https?:/.test(about) ? about : base + (about.startsWith('/') ? '' : '/') + about) : base + '/about';
+  n = ownerIn(await C.fetchQuick(url, 3500)); if (n) return { name: n, src: 'website' };
+  return null;
+}
+
+async function runDaily(rep, opts) {
+  opts = opts || {};
+  const t0 = Date.now(), budget = 50000;
+  const terr = C.territoryFor(rep), st = STATE[terr] || 'FL', towns = TOWNS[terr] || TOWNS.FL;
+  const rk = 'daily_rot_' + rep.email;
+  let rot = { i: Math.floor(Math.random() * INDUSTRIES.length), t: 0 }; try { const v = (await sql`SELECT v FROM kv WHERE k=${rk}`)[0]; if (v) rot = JSON.parse(v.v); } catch (e) {}
+  const industry = opts.industry || INDUSTRIES[rot.i % INDUSTRIES.length];
+  const target = 25; const used = []; const cands = []; const seen = {}; let searches = 0; const errors = [];
+  /* skip list: anyone already called, DNC, clients, marked not-on-platform, or handed out in the last 30 days */
+  const skip = {};
+  (await sql`SELECT DISTINCT phone FROM dnc`).forEach(r => skip[r.phone] = 1);
+  (await sql`SELECT phone FROM clients WHERE phone <> ''`).forEach(r => skip[r.phone] = 1);
+  (await sql`SELECT phone FROM lp_check WHERE none`).forEach(r => skip[r.phone] = 1);
+  try { JSON.parse(((await sql`SELECT v FROM kv WHERE k='daily_given'`)[0] || {}).v || '[]').forEach(p => skip[p] = 1); } catch (e) {}
+  const out = [];
+  let ti = rot.t;
+  while (out.length < target && used.length < Math.min(8, towns.length) && Date.now() - t0 < budget - 15000) {
+    const batch = [towns[ti % towns.length], towns[(ti + 1) % towns.length]]; ti += 2; used.push(...batch);
+    const jobs = [];
+    batch.forEach(town => {
+      jobs.push(serp({ engine: 'google', q: 'site:homeadvisor.com/rated "' + industry + '" "' + town + ', ' + st + '"', num: 20 }).then(r => fromOrganic('HomeAdvisor', r, town)).catch(e => ({ err: e.message })));
+      jobs.push(serp({ engine: 'google', q: 'site:angi.com/companylist ' + industry + ' "' + town + '"', num: 20 }).then(r => fromOrganic('Angi', r, town)).catch(e => ({ err: e.message })));
+      jobs.push(serp({ engine: 'google', q: 'site:thumbtack.com ' + industry + ' "' + town + ', ' + st + '"', num: 20 }).then(r => fromOrganic('Thumbtack', r, town)).catch(e => ({ err: e.message })));
+    });
+    searches += jobs.length;
+    const res = await Promise.all(jobs);
+    const fresh = [];
+    res.forEach(r => { if (r && r.err) errors.push(r.err); if (Array.isArray(r)) r.forEach(c => {
+      const k = toks(c.name).join(' ') + '|' + String(c.town).toLowerCase();
+      if (seen[k]) { seen[k].platforms.add(c.platform); seen[k].urls[c.platform] = seen[k].urls[c.platform] || c.url; return; }
+      c.platforms = new Set([c.platform]); c.urls = { [c.platform]: c.url }; seen[k] = c; cands.push(c); fresh.push(c); }); });
+    for (let i = 0; i < fresh.length && out.length < target + 6 && Date.now() - t0 < budget - 12000; i += 10) {
+      const got = await Promise.all(fresh.slice(i, i + 10).map(c => resolve(c, st).then(m => m && Object.assign(m, { platforms: Array.from(c.platforms), urls: c.urls, slug: c.name }))));
+      got.forEach(m => { if (m && !skip[m.phone] && !out.some(x => x.phone === m.phone)) out.push(m); });
+    }
+  }
+  /* never re-serve numbers already called */
+  if (out.length) {
+    const called = {}; (await sql`SELECT DISTINCT phone FROM calls WHERE phone = ANY(${out.map(o => o.phone)})`).forEach(r => called[r.phone] = 1);
+    for (let i = out.length - 1; i >= 0; i--) if (called[out[i].phone]) out.splice(i, 1);
+  }
+  const checked = Date.now() - t0 < budget - 9000 ? await C.verifyLeads(out.slice(0, target + 6), industry) : out;
+  const final = checked.slice(0, target);
+  /* owner names, as time allows */
+  if (Date.now() - t0 < budget - 6000) {
+    const owners = await Promise.all(final.map(b => findOwner(b, b.slug).catch(() => null)));
+    owners.forEach((o, i) => { if (o) { final[i].owner = o.name; final[i].ownerSrc = o.src; } });
+  }
+  const list = final.map(b => ({ name: b.name, phone: b.phone, town: b.town, addr: b.addr || '', website: b.website || '', rating: b.rating || 0, reviews: b.reviews == null ? -1 : b.reviews, maps: b.maps || '',
+    industry, src: 'listing', platform: b.platforms[0], platforms: b.platforms, profiles: b.urls, owner: b.owner || '', ownerSrc: b.ownerSrc || '', contact: b.owner || '',
+    vcheck: b.vcheck || '', vnote: b.vnote || '', status: '', note: '' }));
+  const today = new Date().toLocaleString('en-CA', { timeZone: 'America/New_York' }).slice(0, 10);
+  const rec = { date: today, at: new Date().toISOString(), industry, towns: used, territory: terr, searches, list };
+  await sql`INSERT INTO kv (k, v) VALUES (${'listing_daily_' + rep.email}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  for (const b of list) {
+    const plats = b.platforms.filter(p => ['HomeAdvisor', 'Angi', 'Thumbtack'].includes(p)).join(',');
+    if (plats) await sql`INSERT INTO lp_check (phone, platforms, none, rep, ts) VALUES (${b.phone}, ${plats}, false, 'prospector', now()) ON CONFLICT (phone) DO UPDATE SET platforms=${plats}, none=false`;
+  }
+  try {
+    const given = JSON.parse(((await sql`SELECT v FROM kv WHERE k='daily_given'`)[0] || {}).v || '[]');
+    const nx = list.map(b => b.phone).concat(given).slice(0, 3000);
+    await sql`INSERT INTO kv (k, v) VALUES ('daily_given', ${JSON.stringify(nx)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  } catch (e) {}
+  if (!opts.industry) await sql`INSERT INTO kv (k, v) VALUES (${rk}, ${JSON.stringify({ i: rot.i + 1, t: ti })}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  return { rep: rep.email, industry, towns: used, searches, found: cands.length, count: list.length, owners: list.filter(b => b.owner).length, ms: Date.now() - t0, errors: errors.slice(0, 2) };
+}
+async function lowCheck() {
+  const a = await serpAccount().catch(() => null); if (!a) return null;
+  const left = Number(a.plan_searches_left != null ? a.plan_searches_left : a.total_searches_left) || 0, per = Number(a.searches_per_month) || 0;
+  await sql`INSERT INTO kv (k, v) VALUES ('serp_usage', ${JSON.stringify({ left, per, plan: a.plan_name, at: new Date().toISOString() })}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  const warned = ((await sql`SELECT v FROM kv WHERE k='serp_warned'`)[0] || {}).v;
+  const month = new Date().toISOString().slice(0, 7);
+  if (left <= Math.max(50, per * 0.2) && warned !== month) {
+    const to = process.env.MAIL_TO || process.env.OWNER_EMAIL;
+    if (to) await C.sendMail(to, 'Prospector: ' + left + ' SerpApi searches left this month', '<p>The daily Listing Calls lists have used most of the SerpApi plan (' + (per - left) + ' of ' + per + ').</p><p>Upgrade at serpapi.com to keep 25 fresh leads a day coming for every rep.</p>').catch(() => {});
+    await sql`INSERT INTO kv (k, v) VALUES ('serp_warned', ${month}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  }
+  return { left, per };
+}
+async function dailyReps() {
+  return sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND pass <> '' ORDER BY role DESC`;
+}
+module.exports.runDaily = runDaily;
+module.exports.runDailyAll = runDailyAll;
+module.exports.lowCheck = lowCheck;
+module.exports.dailyReps = dailyReps;
