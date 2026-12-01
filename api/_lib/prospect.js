@@ -266,6 +266,5 @@ async function dailyReps() {
   return sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND pass <> '' ORDER BY role DESC`;
 }
 module.exports.runDaily = runDaily;
-module.exports.runDailyAll = runDailyAll;
 module.exports.lowCheck = lowCheck;
 module.exports.dailyReps = dailyReps;
