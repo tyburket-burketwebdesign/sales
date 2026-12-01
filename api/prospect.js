@@ -3,6 +3,11 @@
 const C = require('./_lib/core.js');
 const PR = require('./_lib/prospect.js');
 module.exports = async function handler(req, res) {
+  /* public, numbers only: how many SerpApi searches are left this month (for the usage reminder) */
+  if (req.query && req.query.usage) {
+    try { const a = await PR.serpAccount(); return res.status(200).json({ ok: true, left: a ? Number(a.plan_searches_left != null ? a.plan_searches_left : a.total_searches_left) : null, per: a ? a.searches_per_month : null, plan: a ? a.plan_name : null }); }
+    catch (e) { return res.status(200).json({ ok: false }); }
+  }
   const auth = req.headers['authorization'] || '';
   if (process.env.CRON_SECRET && auth !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).json({ ok: false, error: 'unauthorized' });
   try {
