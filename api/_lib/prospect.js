@@ -134,7 +134,13 @@ async function runAll(opts) {
   if (cfg.enabled === false && !(opts && opts.force)) return { skipped: 'turned off in Settings' };
   const reps = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND role <> 'owner'`)
     .filter(u => !(cfg.skip || []).includes(u.email));
-  const runs = await Promise.all(reps.map(r => runForRep(r, { towns: cfg.towns || 3 }).catch(e => ({ rep: r.email, error: e.message }))));
+  /* stay inside the SerpApi plan: each rep run costs 4 searches per town */
+  const per = 4 * (cfg.towns || 3);
+  const acct = await serpAccount().catch(() => null);
+  const left = acct ? Number(acct.plan_searches_left != null ? acct.plan_searches_left : acct.total_searches_left) || 0 : 9999;
+  const canRun = reps.slice(0, Math.max(0, Math.floor(left / per)));
+  const runs = await Promise.all(canRun.map(r => runForRep(r, { towns: cfg.towns || 3 }).catch(e => ({ rep: r.email, error: e.message }))));
+  reps.slice(canRun.length).forEach(r => runs.push({ rep: r.email, error: 'skipped: only ' + left + ' SerpApi searches left this month' }));
   const out = { at: new Date().toISOString(), runs };
   await sql`INSERT INTO kv (k, v) VALUES ('prospect_last', ${JSON.stringify(out)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   return out;
