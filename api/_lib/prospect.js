@@ -64,6 +64,8 @@ async function resolve(c, st) {
   for (const b of res.slice(0, 6)) {
     const have = new Set(toks(b.name));
     let s = want.length ? want.filter(w => have.has(w) || have.has(w.replace(/s$/, ''))).length / want.length : 0;
+    if (want.join('') && want.join('') === toks(b.name).join('')) s = 1;           /* "tajroofing" vs "TAJ Roofing" */
+    if (!new RegExp('\\b' + st + '\\b|' + (st === 'FL' ? 'Florida' : 'Pennsylvania'), 'i').test(String(b.addr || ''))) continue;   /* wrong state */
     if (c.domain && C.domainOf(b.website) === c.domain) s = 1;
     if (c.phone && C.normPhone(b.phone) === C.normPhone(c.phone)) s = 1;
     if (s > score && C.normPhone(b.phone) && b.status !== 'CLOSED_PERMANENTLY') { best = b; score = s; }
