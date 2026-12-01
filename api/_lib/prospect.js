@@ -185,7 +185,7 @@ async function findOwner(b, slugName) {
 
 async function runDaily(rep, opts) {
   opts = opts || {};
-  const t0 = Date.now(), budget = 50000;
+  const t0 = Date.now(), budget = 46000;
   const terr = C.territoryFor(rep), st = STATE[terr] || 'FL', towns = TOWNS[terr] || TOWNS.FL;
   const rk = 'daily_rot_' + rep.email;
   let rot = { i: Math.floor(Math.random() * INDUSTRIES.length), t: 0 }; try { const v = (await sql`SELECT v FROM kv WHERE k=${rk}`)[0]; if (v) rot = JSON.parse(v.v); } catch (e) {}
@@ -199,7 +199,7 @@ async function runDaily(rep, opts) {
   try { JSON.parse(((await sql`SELECT v FROM kv WHERE k='daily_given'`)[0] || {}).v || '[]').forEach(p => skip[p] = 1); } catch (e) {}
   const out = [];
   let ti = rot.t;
-  while (out.length < target && used.length < Math.min(8, towns.length) && Date.now() - t0 < budget - 15000) {
+  while (out.length < target + 7 && used.length < Math.min(12, towns.length) && Date.now() - t0 < budget - 12000) {
     const batch = [towns[ti % towns.length], towns[(ti + 1) % towns.length]]; ti += 2; used.push(...batch);
     const jobs = [];
     batch.forEach(town => {
@@ -214,8 +214,8 @@ async function runDaily(rep, opts) {
       const k = toks(c.name).join(' ') + '|' + String(c.town).toLowerCase();
       if (seen[k]) { seen[k].platforms.add(c.platform); seen[k].urls[c.platform] = seen[k].urls[c.platform] || c.url; return; }
       c.platforms = new Set([c.platform]); c.urls = { [c.platform]: c.url }; seen[k] = c; cands.push(c); fresh.push(c); }); });
-    for (let i = 0; i < fresh.length && out.length < target + 6 && Date.now() - t0 < budget - 12000; i += 10) {
-      const got = await Promise.all(fresh.slice(i, i + 10).map(c => resolve(c, st).then(m => m && Object.assign(m, { platforms: Array.from(c.platforms), urls: c.urls, slug: c.name }))));
+    for (let i = 0; i < fresh.length && out.length < target + 7 && Date.now() - t0 < budget - 4000; i += 12) {
+      const got = await Promise.all(fresh.slice(i, i + 12).map(c => resolve(c, st).then(m => m && Object.assign(m, { platforms: Array.from(c.platforms), urls: c.urls, slug: c.name }))));
       got.forEach(m => { if (m && !skip[m.phone] && !out.some(x => x.phone === m.phone)) out.push(m); });
     }
   }
@@ -224,18 +224,13 @@ async function runDaily(rep, opts) {
     const called = {}; (await sql`SELECT DISTINCT phone FROM calls WHERE phone = ANY(${out.map(o => o.phone)})`).forEach(r => called[r.phone] = 1);
     for (let i = out.length - 1; i >= 0; i--) if (called[out[i].phone]) out.splice(i, 1);
   }
-  const checked = Date.now() - t0 < budget - 9000 ? await C.verifyLeads(out.slice(0, target + 6), industry) : out;
-  const final = checked.slice(0, target);
-  /* owner names, as time allows */
-  if (Date.now() - t0 < budget - 6000) {
-    const owners = await Promise.all(final.map(b => findOwner(b, b.slug).catch(() => null)));
-    owners.forEach((o, i) => { if (o) { final[i].owner = o.name; final[i].ownerSrc = o.src; } });
-  }
+  const final = out.slice(0, target + 7);
+  final.forEach(b => { const by = String(b.slug || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){0,2})$/i); if (by) { b.owner = by[1].replace(/\b\w/g, x => x.toUpperCase()); b.ownerSrc = 'listing profile'; } });
   const list = final.map(b => ({ name: b.name, phone: b.phone, town: b.town, addr: b.addr || '', website: b.website || '', rating: b.rating || 0, reviews: b.reviews == null ? -1 : b.reviews, maps: b.maps || '',
     industry, src: 'listing', platform: b.platforms[0], platforms: b.platforms, profiles: b.urls, owner: b.owner || '', ownerSrc: b.ownerSrc || '', contact: b.owner || '',
     vcheck: b.vcheck || '', vnote: b.vnote || '', status: '', note: '' }));
   const today = new Date().toLocaleString('en-CA', { timeZone: 'America/New_York' }).slice(0, 10);
-  const rec = { date: today, at: new Date().toISOString(), industry, towns: used, territory: terr, searches, list };
+  const rec = { date: today, at: new Date().toISOString(), industry, towns: used, territory: terr, searches, list, enriched: false };
   await sql`INSERT INTO kv (k, v) VALUES (${'listing_daily_' + rep.email}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   for (const b of list) {
     const plats = b.platforms.filter(p => ['HomeAdvisor', 'Angi', 'Thumbtack'].includes(p)).join(',');
@@ -265,6 +260,40 @@ async function lowCheck() {
 async function dailyReps() {
   return sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND pass <> '' ORDER BY role DESC`;
 }
+/* second pass (own 60s window): confirm each business on its website, find the owner, trim to 25 */
+async function enrichDaily(email) {
+  const k = 'listing_daily_' + email;
+  const rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${k}`)[0] || {}).v || 'null');
+  if (!rec || rec.enriched) return rec;
+  const digits = x => String(x || '').replace(/\D/g, '');
+  const done = await Promise.all(rec.list.map(async b => {
+    if (!b.website) return Object.assign(b, { vcheck: 'nosite', vnote: 'No website: confirm the name when they answer' });
+    const base = (/^https?:/.test(b.website) ? b.website : 'https://' + b.website).replace(/\/+$/, '');
+    const home = await C.fetchQuick(base, 5000);
+    if (!home) return Object.assign(b, { vcheck: 'unreachable', vnote: 'Website did not load: confirm the name on the call' });
+    const ph = digits(b.phone).slice(-10), page = digits(home);
+    const nameHit = toks(b.name).filter(w => w.length > 3).some(w => home.toLowerCase().indexOf(w) > -1);
+    if (ph && page.indexOf(ph) > -1) Object.assign(b, { vcheck: 'phone', vnote: 'Phone number confirmed on their own website' });
+    else if (nameHit) Object.assign(b, { vcheck: 'name', vnote: 'Business name confirmed on their website' });
+    else return null;
+    if (!b.owner) {
+      let n = ownerIn(home), src = 'website';
+      if (!n) {
+        const about = (String(home).match(/href=["']([^"']*(?:about|team|our-story|meet|owner)[^"']*)["']/i) || [])[1];
+        const url = about ? (/^https?:/.test(about) ? about : base + (about.startsWith('/') ? '' : '/') + about) : base + '/about';
+        n = ownerIn(await C.fetchQuick(url, 4500)); src = 'website about page';
+      }
+      if (n) { b.owner = n; b.ownerSrc = src; b.contact = n; }
+    }
+    return b;
+  }));
+  const rank = { phone: 0, name: 1, nosite: 2, unreachable: 3 };
+  rec.list = done.filter(Boolean).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || rank[a.vcheck] - rank[b.vcheck]).slice(0, 25);
+  rec.enriched = true;
+  await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  return rec;
+}
+module.exports.enrichDaily = enrichDaily;
 module.exports.runDaily = runDaily;
 module.exports.lowCheck = lowCheck;
 module.exports.dailyReps = dailyReps;
