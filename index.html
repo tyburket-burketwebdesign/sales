@@ -595,11 +595,11 @@ table th{font-size:11px;letter-spacing:.4px}
     <button class="nv" data-ws="home" data-view="dash"><span class="ic">&#127968;</span>Dashboard</button>
     <button class="nv own" data-ws="home" data-view="hq"><span class="ic">&#127970;</span>Business HQ</button>
     <button class="nv" data-ws="home" data-view="tasks"><span class="ic">&#9989;</span>Tasks<span class="pill red" id="navTaskPill" style="display:none"></span></button>
+    <button class="nv" data-ws="sell" data-view="listing"><span class="ic">&#127991;&#65039;</span>Listing Calls<span class="pill" id="navLcPill" style="display:none"></span></button>
     <button class="nv" data-ws="sell" data-view="dialer"><span class="ic">&#128222;</span>Dialer<span class="pill" id="navDialPill" style="display:none"></span><span class="pill red" id="navMissPill" title="Missed calls" style="display:none"></span></button>
-    <button class="nv" data-ws="sell" data-view="listing"><span class="ic">&#127991;&#65039;</span>Listing Calls</button>
     <button class="nv" data-ws="sell" data-view="pipe"><span class="ic">&#128202;</span>Pipeline</button>
     <button class="nv" data-ws="sell" data-view="meet"><span class="ic">&#129309;</span>Meetings</button>
-    <button class="nv" data-ws="sell" data-view="lists"><span class="ic">&#128203;</span>Custom Lists<span class="pill" id="navListPill" style="display:none"></span></button>
+    <button class="nv" data-ws="sell" data-view="lists" style="display:none!important"><span class="ic">&#128203;</span>Custom Lists<span class="pill" id="navListPill" style="display:none"></span></button>
     <button class="nv" data-ws="sell" data-view="seq"><span class="ic">&#9993;&#65039;</span>Sequences</button>
     <button class="nv" data-ws="sell" data-view="past"><span class="ic">&#128337;</span>Past Calls<span class="pill" id="dueBadge" style="display:none"></span></button>
     <button class="nv own" data-ws="clients" data-view="clients"><span class="ic">&#128188;</span>Clients</button>
@@ -813,18 +813,13 @@ table th{font-size:11px;letter-spacing:.4px}
       </div>
 
       <div class="view" id="v-listing">
-        <div class="card">
-          <b style="font-size:15px">&#127991;&#65039; Listing Calls</b>
-          <div class="hint" style="margin-top:4px;line-height:1.6">Only businesses already paying for shared leads on <b>HomeAdvisor, Angi, Thumbtack</b> or similar. They already spend money to get customers, they already hate shared leads, and the opener is built around that pain. The hub scans each business's Google listing and website for a lead-platform badge or profile, and only keeps the ones that show one.</div>
-          <div class="row" style="align-items:flex-end;margin-top:10px">
-            <div><label>Market</label><select id="l-market"></select></div>
-            <div><label>Industry</label><select id="l-industry"></select></div>
-            <div style="flex:1;min-width:110px"><label id="l-customLbl">Or any town</label><input id="l-custom" placeholder="any town"></div>
-            <button class="btn-go" id="l-go" onclick="lHunt()">Build list &rarr;</button>
+        <div class="hero hero2" style="margin-bottom:14px">
+          <div class="row" style="align-items:flex-start;gap:16px">
+            <div style="flex:1;min-width:240px"><div class="hero-date" id="lt-date"></div><h2 id="lt-title">Today&rsquo;s 25</h2>
+              <div class="sub" id="lt-sub" style="opacity:.85">25 businesses already paying for leads on HomeAdvisor, Angi or Thumbtack, picked fresh every weekday at 7 AM.</div></div>
+            <div class="hero-acts" id="lt-acts"></div>
           </div>
-          <div class="hint" id="l-hint" style="margin-top:6px;line-height:1.6"><b>How it works:</b> build the list, then click <b>Thumbtack</b>, <b>Angi</b> or <b>HomeAdvisor</b> on a row. It opens a Google search for that exact business on that site. If their profile shows up, hit <b>&#10003;</b> next to it. Checked businesses jump to the top and Start Calling dials those first. Ones with a badge on their own website are already tagged.</div>
         </div>
-
         <div class="card" style="margin-top:14px">
           <div class="row">
             <b style="font-size:15px" id="l-title">Lead-buyer list</b>
@@ -833,7 +828,7 @@ table th{font-size:11px;letter-spacing:.4px}
             <button class="btn-green" id="l-start" style="display:none" onclick="lStart()">&#9654; Start Calling</button>
           </div>
           <div style="overflow-x:auto;margin-top:8px"><table>
-            <thead><tr><th style="width:26px">#</th><th>Business</th><th>On these profiles?</th><th>Phone</th><th class="hidem">Google</th><th>Status</th></tr></thead>
+            <thead><tr><th style="width:26px">#</th><th>Business &amp; owner</th><th>Pays for leads on</th><th>Phone</th><th class="hidem">Google</th><th>Status</th></tr></thead>
             <tbody id="l-rows"></tbody></table></div>
         </div>
         <div class="card" style="margin-top:14px">
@@ -2580,7 +2575,7 @@ function invDel(id,cb){ if(confirm('Delete this invoice entry? (Only removes it 
 
 
 /* ================= v3 SHELL: workspaces, search, bell, menus ================= */
-var WS_DEFAULT={home:'dash',sell:'dialer',clients:'clients',money:'billing',insights:'reports',me:'comm'};
+var WS_DEFAULT={home:'dash',sell:'listing',clients:'clients',money:'billing',insights:'reports',me:'comm'};
 var WS_LAST={};
 function wsOf(v){ var b=document.querySelector('#subnav .nv[data-view="'+v+'"]'); return b?b.getAttribute('data-ws'):'home'; }
 function wsShow(ws){
@@ -2598,6 +2593,7 @@ gotoView=function(v){
   if(!isOwner() && document.querySelector('#subnav .nv.own[data-view="'+v+'"]')) v='dash';
   _gotoView0(v); var ws=wsOf(v); WS_LAST[ws]=v; wsShow(ws);
   try{ history.replaceState(null,'','#'+v); }catch(e){}
+  if(v==='dialer' && LISTMETA.mode==='listing'){ var st=load('sdr_dialer_stash',null); save('sdr_listing_last',{list:LIST,meta:LISTMETA}); LIST=(st&&st.list)||[]; LISTMETA=(st&&st.meta)||{}; save('sdr_list',LIST); save('sdr_listmeta',LISTMETA); renderList(); }
   if(v==='reports') rpLoad();
   if(v==='settings'){ stLoad(); sysLoad('st-sys'); prLoad(); }
   if((v==='billing'||v==='hq'||v==='clients') && isOwner()) waveAutoSync();
@@ -2617,7 +2613,7 @@ document.addEventListener('click', function(e){
 document.querySelectorAll('.ab-drop a').forEach(function(a){ a.addEventListener('click', function(){ document.querySelectorAll('.ab-drop.show').forEach(function(x){x.classList.remove('show');}); }); });
 /* global search */
 var GS_T=null, GS_ITEMS=[];
-var GS_PAGES=[['dash','Dashboard'],['hq','Business HQ'],['tasks','Tasks'],['dialer','Dialer'],['listing','Listing Calls'],['pipe','Pipeline'],['meet','Meetings'],['lists','Custom Lists'],['seq','Sequences'],['past','Past Calls'],['clients','Clients'],['refer','Referrals'],['billing','Billing & Wave'],['owner','Deals & Commissions'],['reports','Reports'],['perf','Rep Performance'],['comm','My Commissions'],['play','Playbook'],['settings','Settings']];
+var GS_PAGES=[['dash','Dashboard'],['hq','Business HQ'],['tasks','Tasks'],['dialer','Dialer'],['listing','Listing Calls'],['pipe','Pipeline'],['meet','Meetings'],['seq','Sequences'],['past','Past Calls'],['clients','Clients'],['refer','Referrals'],['billing','Billing & Wave'],['owner','Deals & Commissions'],['reports','Reports'],['perf','Rep Performance'],['comm','My Commissions'],['play','Playbook'],['settings','Settings']];
 $('gSearch').addEventListener('input', function(){ clearTimeout(GS_T); var q=this.value.trim(); GS_T=setTimeout(function(){ gsRun(q); },220); });
 $('gSearch').addEventListener('focus', function(){ if(this.value.trim()) $('gResults').classList.add('show'); });
 function gsRun(q){
@@ -4590,9 +4586,9 @@ function lSetProgram(v){
 }
 function buildListingScript(b){
   var me=BOOT.user.name, first=me.split(' ')[0], prog=lProg(b), seg=lSeg(b), job=lJob(b), city=lCity(b), biz=b.name||'the business';
-  var who=lWho();
+  var who=lWho(), own=String(b.owner||b.contact||'').trim(), ownFirst=own.split(' ')[0];
   if (SCRIPT_MODE==='gatekeeper'){
-    return 'WHOEVER ANSWERS: "Hi, is the owner around? ... Yeah, you can just let them know it’s '+first+', thanks."\n\n'+
+    return 'WHOEVER ANSWERS: "Hi, is '+(ownFirst||'the owner')+' around? ... Yeah, you can just let '+(ownFirst?'him or her':'them')+' know it’s '+first+', thanks."\n\n'+
       'IF THEY PUSH BACK: "You can just let them know it’s in regards to the '+prog+' profile for '+biz+'. I don’t mind holding."\n\n'+
       'IF THE OWNER IS OUT: "No problem. What’s the owner’s first name, and are mornings or afternoons better to catch them?" (Log the name and best time, set the callback.)\n\n'+
       'OWNER PICKS UP: switch to "Opener + pitch".';
@@ -4614,7 +4610,7 @@ function buildListingScript(b){
       'COMMITMENT: "'+(isOwner()?'I’m going to do about 45 minutes of research on your business, market and competition before we meet.':'Ty does about 45 minutes of research on your business, market and competition before you meet.')+' Just like you, we work by appointment, so if anything comes up and you can’t be at a computer at [time], give us a courtesy call and we’ll do the same. Fair?"\n\n'+
       '"Perfect. Again, I’m '+me+' with Burket Web Design, and I look forward to it. I know you’ll be impressed."';
   }
-  return '"Hey, this is '+first+'. I was reaching out in reference to the '+prog+' profile you have for '+biz+'." (Wait for them to acknowledge.)\n\n'+
+  return (own?'ASK FOR '+own.toUpperCase()+(b.ownerSrc?' (owner, from their '+b.ownerSrc+')':'')+'\n\n"Hi, is this '+ownFirst+'?" (Yes:) "':'"')+'Hey'+(own?' '+ownFirst:'')+', this is '+first+'. I was reaching out in reference to the '+prog+' profile you have for '+biz+'." (Wait for them to acknowledge.)\n\n'+
     '"Yes, and just to clarify, I’m not with '+prog+'. I work directly with '+seg+' that have used that program. What we do is completely different. We don’t think you should have to chase after a name and number you paid for that will probably never answer the phone. I can briefly explain what we do, and if it piques your interest, we set up another time to talk. Is that fair?"\n\n'+
     'ELEVATOR PITCH: "The challenge I hear from other owners with '+prog+' is the same name and number gets sold to you and five other '+seg+', and if you’re not the first to call, they never answer. Or if they do, they’re tire kickers worried about price, not the quality of your work. Then you waste time disputing charges. Is that what’s happening to you, or something different?"\n\n'+
     '   IF "YEAH, PRETTY MUCH": "If you don’t mind me asking, out of every 10 leads you buy from them, how many actually turn into a job?"\n'+
@@ -4700,30 +4696,58 @@ function oaMode(m){
   if($('callmodal').classList.contains('show')) $('p-objs').innerHTML=oaRender(b,m,true);
   if($('l-oa')) $('l-oa').innerHTML=oaRender(b,m);
 }
+var LT=null;
 function lInit(){
-  var mk=$('l-market'), ind=$('l-industry');
-  if(!mk.options.length||mk.getAttribute('data-st')!==TERR.state){
-    mk.innerHTML=MARKETS.map(function(m){return '<option>'+esc(m)+'</option>';}).join(''); mk.setAttribute('data-st',TERR.state);
-    ind.innerHTML=INDUSTRIES.map(function(x,i){return '<option value="'+i+'">'+esc(x.label)+'</option>';}).join('');
-    mk.value=$('market').value||MARKETS[0]; ind.value=$('industry').value||'0';
-    $('l-customLbl').textContent='Or any town ('+TERR.state+')';
-  }
-  lRender();
+  $('lt-date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  if(LISTMETA.mode==='listing' && LISTMETA.date===todayKey() && LIST.length){ lRender(); lHeader(); }
+  api('listing.today').then(function(d){
+    if(d.rec){ lAdopt(d.rec); return; }
+    $('l-rows').innerHTML='<tr><td colspan="6"><div class="empty"><span class="live-dot"></span> Building today’s 25: searching HomeAdvisor, Angi and Thumbtack in your territory, matching each business on Google, checking their website and looking up the owner. About a minute.</div></td></tr>';
+    $('lt-title').textContent='Building today’s 25...';
+    return api('listing.today',{build:true}).then(function(r){ if(r.rec) lAdopt(r.rec); toast('Today’s list is ready: '+(r.rec?r.rec.list.length:0)+' businesses.'); });
+  }).catch(function(e){ $('l-rows').innerHTML='<tr><td colspan="6"><div class="empty">'+esc(e.message)+'</div></td></tr>'; });
   $('l-oa').innerHTML=oaRender(LIST[0]&&isListing(LIST[0])?LIST[0]:{platform:'HomeAdvisor'},OA_M);
+}
+/* keep the dialer's own list safe while Listing Calls is loaded, and swap back on the Dialer tab */
+function lAdopt(rec){
+  LT=rec;
+  if(LISTMETA.mode!=='listing'){ save('sdr_dialer_stash',{list:LIST,meta:LISTMETA}); }
+  var keep={}; if(LISTMETA.mode==='listing'&&LISTMETA.date===rec.date) LIST.forEach(function(b){ keep[b.phone]=b; });
+  LIST=rec.list.map(function(b){ var k=keep[b.phone]; if(k){ b.status=k.status; b.note=k.note; } return b; });
+  LISTMETA={ mode:'listing', date:rec.date, industry:indLabel(rec.industry), city:(rec.towns||[]).slice(0,3).join(', '), noun:indNoun(rec.industry), pro:true };
+  save('sdr_list',LIST); save('sdr_listmeta',LISTMETA); renderList(); lRender(); lHeader();
+  $('l-oa').innerHTML=oaRender(LIST[0]||{platform:'HomeAdvisor'},OA_M);
+}
+function indLabel(x){ x=String(x||''); return x.replace(/^\w/,function(c){return c.toUpperCase();}).replace(/^Hvac/,'HVAC'); }
+function indNoun(x){ var m={roofing:'roofer',plumbing:'plumber',hvac:'AC company',electrician:'electrician',pavers:'paver company','pool service':'pool company','screen enclosure':'screen enclosure company','pressure washing':'pressure washing company',landscaping:'landscaper','pest control':'pest control company',painting:'painter',fencing:'fence company',flooring:'flooring company',remodeling:'remodeler',concrete:'concrete contractor','tree service':'tree service','garage door':'garage door company',gutters:'gutter company'}; return m[String(x).toLowerCase()]||'contractor'; }
+function lHeader(){
+  if(!LT) return;
+  var own=LT.list.filter(function(b){return b.owner;}).length, ver=LT.list.filter(function(b){return b.vcheck==='phone'||b.vcheck==='name';}).length;
+  $('lt-title').textContent='Today’s '+LT.list.length+': '+indLabel(LT.industry);
+  $('lt-sub').textContent=(LT.towns||[]).join(', ')+' · '+ver+' verified on their own website · '+own+' owner names found · built '+new Date(LT.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  $('lt-acts').innerHTML='<button class="btn-go" onclick="lStart()">&#9889; Start calling</button>'+(isOwner()?'<div class="row" style="gap:6px;margin-top:8px;justify-content:flex-end"><select id="lt-ind" style="max-width:150px"><option value="">Next industry</option>'+['roofing','plumbing','HVAC','electrician','pavers','pool service','screen enclosure','pressure washing','landscaping','pest control','painting','fencing','flooring','remodeling','concrete','tree service','garage door','gutters'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select><button class="hbtn" onclick="lRebuild()">&#8635; Rebuild</button></div>':'');
+  var left=LIST.filter(function(b){return !b.status;}).length, p=$('navLcPill'); p.style.display=left?'inline-block':'none'; p.textContent=left;
+}
+function lRebuild(){
+  if(!confirm('Replace today’s list with a fresh 25? Uses about 12 to 24 searches.')) return;
+  $('lt-title').textContent='Rebuilding...';
+  api('listing.today',{force:true,industry:$('lt-ind').value}).then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); toast('Fresh list: '+r.rec.list.length+' '+indLabel(r.rec.industry)+' businesses.'); } }).catch(function(e){ alert(e.message); lHeader(); });
+}
+function srcCell(b){
+  var P=b.profiles||{}, names={HomeAdvisor:'HomeAdvisor',Angi:'Angi',Thumbtack:'Thumbtack',LSA:'Google Guaranteed',GoogleAds:'Google Ads'};
+  return (b.platforms||[b.platform]).filter(Boolean).map(function(p){ return P[p]?'<a class="lp-badge" style="text-decoration:none" target="_blank" href="'+esc(P[p])+'" onclick="event.stopPropagation()">'+esc(names[p]||p)+' &#8599;</a>':'<span class="lp-badge">'+esc(names[p]||p)+'</span>'; }).join(' ');
 }
 function lRender(){
   var on=LISTMETA.mode==='listing';
   var L=on?LIST:[];
-  $('l-title').textContent=on?('Lead buyers: '+(LISTMETA.industry||'')+' · '+(LISTMETA.city||'')):'Lead-buyer list';
+  $('l-title').textContent=on?('Call list: '+(LISTMETA.industry||'')):'Call list';
   var called=L.filter(function(b){return b.status;}).length;
   $('l-bar').textContent=called+' / '+L.length;
   $('l-start').style.display=(L.length&&called<L.length)?'inline-block':'none';
-  var nv=L.filter(function(b){return b.verified;}).length;
-  if(on) $('l-title').textContent+=' · '+nv+' verified';
   $('l-rows').innerHTML=L.length?L.map(function(b,i){
     return '<tr class="biz'+(b.status?' done':'')+'" onclick="openCall('+i+')"><td style="color:var(--muted2)">'+(i+1)+'</td>'+
-      '<td><b>'+esc(b.name)+'</b>'+(b.vcheck==='phone'?' <span class="tag" style="background:var(--green-bg);color:var(--green)" title="'+esc(b.vnote||'')+'">&#10003; verified</span>':b.vcheck==='name'?' <span class="tag" style="background:var(--green-bg);color:var(--green)" title="'+esc(b.vnote||'')+'">&#10003; name match</span>':b.vcheck?' <span class="tag" title="'+esc(b.vnote||'')+'">confirm name</span>':'')+(b.verified?' <span class="lp-ver">&#10003; On '+esc((b.onP||[]).join(' + ')||b.platform)+'</span>':(b.badge?' <span class="lp-badge">Badge</span>':''))+'<div class="hint">'+esc(b.evidence||'')+'</div></td>'+
-      '<td onclick="event.stopPropagation()" style="white-space:nowrap">'+lChecks(b,i)+'</td>'+
+      '<td><b>'+esc(b.name)+'</b>'+(b.owner?'<div class="hint">Owner: <b>'+esc(b.owner)+'</b>'+(b.ownerSrc?' ('+esc(b.ownerSrc)+')':'')+'</div>':'')+(b.vcheck==='phone'?' <span class="tag" style="background:var(--green-bg);color:var(--green)" title="'+esc(b.vnote||'')+'">&#10003; verified</span>':b.vcheck==='name'?' <span class="tag" style="background:var(--green-bg);color:var(--green)" title="'+esc(b.vnote||'')+'">&#10003; name match</span>':b.vcheck?' <span class="tag" title="'+esc(b.vnote||'')+'">confirm name</span>':'')+(b.verified?' <span class="lp-ver">&#10003; On '+esc((b.onP||[]).join(' + ')||b.platform)+'</span>':(b.badge?' <span class="lp-badge">Badge</span>':''))+'<div class="hint">'+esc(b.evidence||'')+'</div></td>'+
+      '<td style="white-space:nowrap">'+srcCell(b)+'</td>'+
       '<td class="phone">'+esc(fmtPhone(b.phone))+'</td><td class="hidem">'+gCell(b)+'</td><td>'+statusTag(b.status)+'</td></tr>';
   }).join(''):'<tr><td colspan="6"><div class="empty">'+(LIST.length&&!on?'Your dialer has a regular list loaded. Building here swaps in a lead-buyer list (already-called numbers stay in Past Calls).':'Pick a market and industry, then hit Find lead buyers.')+'</div></td></tr>';
 }
