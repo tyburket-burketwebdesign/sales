@@ -254,10 +254,31 @@ module.exports = async function handler(req, res) {
         paid.forEach(p => items.push({ k: 'paid', icon: '💵', text: p.name + ' paid $' + Number(p.amount).toLocaleString(), view: 'billing', tone: 'green' }));
         const refs = (await sql`SELECT count(*)::int AS n FROM referrals WHERE status='submitted'`)[0].n;
         if (refs) items.push({ k: 'refs', icon: '🤝', text: refs + ' new referral' + (refs === 1 ? '' : 's'), view: 'refer', tone: 'green' });
+        try { const su = JSON.parse(((await sql`SELECT v FROM kv WHERE k='serp_usage'`)[0] || {}).v || 'null');
+          if (su && su.left <= Math.max(50, su.per * 0.2)) items.push({ k: 'serp', icon: '🔎', text: 'Prospector: only ' + su.left + ' of ' + su.per + ' searches left this month. Upgrade SerpApi to keep daily lists coming.', view: 'settings', tone: 'red' }); } catch (e) {}
         const drafts = (await sql`SELECT count(*)::int AS n FROM invoices WHERE status='draft'`)[0].n;
         if (drafts) items.push({ k: 'drafts', icon: '📝', text: drafts + ' Wave draft invoice' + (drafts === 1 ? '' : 's') + ' not sent yet', view: 'billing', tone: 'gold' });
       }
       return ok(items);
+    }
+    /* Listing Calls: today's 25 for this seat (built at 7 AM ET, or on first open) */
+    if (a === 'listing.today') {
+      const PR = require('./_lib/prospect.js');
+      const today = new Date().toLocaleString('en-CA', { timeZone: 'America/New_York' }).slice(0, 10);
+      const who = OWNER && P.email ? String(P.email).toLowerCase() : user.email;
+      let rec = null; try { rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + who}`)[0] || {}).v || 'null'); } catch (e) {}
+      const fresh = rec && rec.date === today;
+      if ((!fresh && P.build) || (OWNER && P.force)) {
+        const rep = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE email=${who}`)[0];
+        if (!rep) return err('No seat.');
+        const r = await PR.runDaily(rep, { industry: OWNER && P.industry ? String(P.industry) : '' });
+        PR.lowCheck().catch(() => {});
+        rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + who}`)[0] || {}).v || 'null');
+        audit('listing.build', who, r.industry + ': ' + r.count);
+        return ok({ rec, built: r });
+      }
+      return ok({ rec: fresh ? rec : null, stale: rec && !fresh ? { date: rec.date, industry: rec.industry } : null,
+        industries: OWNER ? PR.INDUSTRIES : undefined });
     }
     if (a === 'company.value') {
       const phone = C.normPhone(P.phone);
