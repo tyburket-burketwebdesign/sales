@@ -4701,10 +4701,10 @@ function lInit(){
   $('lt-date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   if(LISTMETA.mode==='listing' && LISTMETA.date===todayKey() && LIST.length){ lRender(); lHeader(); }
   api('listing.today').then(function(d){
-    if(d.rec){ lAdopt(d.rec); return; }
+    if(d.rec){ lAdopt(d.rec); if(!d.rec.enriched) lEnrich(); return; }
     $('l-rows').innerHTML='<tr><td colspan="6"><div class="empty"><span class="live-dot"></span> Building today’s 25: searching HomeAdvisor, Angi and Thumbtack in your territory, matching each business on Google, checking their website and looking up the owner. About a minute.</div></td></tr>';
     $('lt-title').textContent='Building today’s 25...';
-    return api('listing.today',{build:true}).then(function(r){ if(r.rec) lAdopt(r.rec); toast('Today’s list is ready: '+(r.rec?r.rec.list.length:0)+' businesses.'); });
+    return api('listing.today',{build:true}).then(function(r){ if(r.rec){ lAdopt(r.rec); lEnrich(); } });
   }).catch(function(e){ $('l-rows').innerHTML='<tr><td colspan="6"><div class="empty">'+esc(e.message)+'</div></td></tr>'; });
   $('l-oa').innerHTML=oaRender(LIST[0]&&isListing(LIST[0])?LIST[0]:{platform:'HomeAdvisor'},OA_M);
 }
@@ -4728,10 +4728,14 @@ function lHeader(){
   $('lt-acts').innerHTML='<button class="btn-go" onclick="lStart()">&#9889; Start calling</button>'+(isOwner()?'<div class="row" style="gap:6px;margin-top:8px;justify-content:flex-end"><select id="lt-ind" style="max-width:150px"><option value="">Next industry</option>'+['roofing','plumbing','HVAC','electrician','pavers','pool service','screen enclosure','pressure washing','landscaping','pest control','painting','fencing','flooring','remodeling','concrete','tree service','garage door','gutters'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select><button class="hbtn" onclick="lRebuild()">&#8635; Rebuild</button></div>':'');
   var left=LIST.filter(function(b){return !b.status;}).length, p=$('navLcPill'); p.style.display=left?'inline-block':'none'; p.textContent=left;
 }
+function lEnrich(){
+  $('lt-sub').innerHTML='<span class="live-dot"></span> Checking each website and looking up owner names...';
+  api('listing.enrich').then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); toast('Today\u2019s '+r.rec.list.length+' are ready, '+r.rec.list.filter(function(b){return b.owner;}).length+' with the owner\u2019s name.'); } }).catch(function(){ lHeader(); });
+}
 function lRebuild(){
   if(!confirm('Replace today’s list with a fresh 25? Uses about 12 to 24 searches.')) return;
   $('lt-title').textContent='Rebuilding...';
-  api('listing.today',{force:true,industry:$('lt-ind').value}).then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); toast('Fresh list: '+r.rec.list.length+' '+indLabel(r.rec.industry)+' businesses.'); } }).catch(function(e){ alert(e.message); lHeader(); });
+  api('listing.today',{force:true,industry:$('lt-ind').value}).then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); lEnrich(); } }).catch(function(e){ alert(e.message); lHeader(); });
 }
 function srcCell(b){
   var P=b.profiles||{}, names={HomeAdvisor:'HomeAdvisor',Angi:'Angi',Thumbtack:'Thumbtack',LSA:'Google Guaranteed',GoogleAds:'Google Ads'};
