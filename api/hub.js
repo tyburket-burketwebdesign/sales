@@ -271,6 +271,7 @@ module.exports = async function handler(req, res) {
       if ((!fresh && P.build) || (OWNER && P.force)) {
         const rep = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE email=${who}`)[0];
         if (!rep) return err('No seat.');
+        if (OWNER && P.territory) rep.territory = String(P.territory).toUpperCase();
         const r = await PR.runDaily(rep, { industry: OWNER && P.industry ? String(P.industry) : '' });
         PR.lowCheck().catch(() => {});
         rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + who}`)[0] || {}).v || 'null');
