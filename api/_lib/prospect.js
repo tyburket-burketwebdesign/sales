@@ -200,7 +200,7 @@ async function runDaily(rep, opts) {
   const out = [];
   let ti = rot.t;
   while (out.length < target + 7 && used.length < Math.min(12, towns.length) && Date.now() - t0 < budget - 12000) {
-    const batch = [towns[ti % towns.length], towns[(ti + 1) % towns.length]]; ti += 2; used.push(...batch);
+    const batch = [towns[ti % towns.length], towns[(ti + 1) % towns.length], towns[(ti + 2) % towns.length]]; ti += 3; used.push(...batch);
     const jobs = [];
     batch.forEach(town => {
       jobs.push(serp({ engine: 'google', q: 'site:homeadvisor.com/rated "' + industry + '" "' + town + ', ' + st + '"', num: 20 }).then(r => fromOrganic('HomeAdvisor', r, town)).catch(e => ({ err: e.message })));
@@ -214,8 +214,8 @@ async function runDaily(rep, opts) {
       const k = toks(c.name).join(' ') + '|' + String(c.town).toLowerCase();
       if (seen[k]) { seen[k].platforms.add(c.platform); seen[k].urls[c.platform] = seen[k].urls[c.platform] || c.url; return; }
       c.platforms = new Set([c.platform]); c.urls = { [c.platform]: c.url }; seen[k] = c; cands.push(c); fresh.push(c); }); });
-    for (let i = 0; i < fresh.length && out.length < target + 7 && Date.now() - t0 < budget - 4000; i += 12) {
-      const got = await Promise.all(fresh.slice(i, i + 12).map(c => resolve(c, st).then(m => m && Object.assign(m, { platforms: Array.from(c.platforms), urls: c.urls, slug: c.name }))));
+    for (let i = 0; i < fresh.length && out.length < target + 7 && Date.now() - t0 < budget - 4000; i += 20) {
+      const got = await Promise.all(fresh.slice(i, i + 20).map(c => resolve(c, st).then(m => m && Object.assign(m, { platforms: Array.from(c.platforms), urls: c.urls, slug: c.name }))));
       got.forEach(m => { if (m && !skip[m.phone] && !out.some(x => x.phone === m.phone)) out.push(m); });
     }
   }
