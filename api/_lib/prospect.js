@@ -162,12 +162,19 @@ const OWNER_RX = [
   /meet\s+([A-Z][a-z]+(?:\s[A-Z][a-zA-Z'\-]+)?)\s*[,\-–]?\s*(?:the\s)?(?:owner|founder)/i
 ];
 const NOT_NAMES = /^(Our|The|Your|This|Free|Call|Contact|Roofing|Plumbing|Home|About|Read|Learn|Get|Best|Licensed|Local|Family|Florida|Pennsylvania|Google|Angi|Thumbtack|Home Advisor)\b/;
+const STOPW = new Set(('our the your resources blog pros pro son sons co team services service roofing roofer roofers construction home homes contact read more family owned local business company group inc llc free estimate estimates call us about meet learn florida pennsylvania quality best expert experts certified licensed insured customer customers plumbing electric hvac pool lawn paver pavers solutions repair repairs restoration exteriors general contractor contractors view all news privacy policy terms').split(' '));
+function personName(n) {
+  n = String(n || '').trim().replace(/\s+/g, ' ');
+  if (!/^[A-Z][a-z]{1,15}(?: [A-Z]\.?)? [A-Z][a-zA-Z'\-]{1,20}$/.test(n)) return '';
+  if (n.split(' ').some(w => STOPW.has(w.toLowerCase().replace(/\.$/, '')))) return '';
+  return n;
+}
 function ownerIn(html) {
   if (!html) return '';
   const ld = html.match(/"founder"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]{4,40})"/i) || html.match(/"founder"\s*:\s*"([^"]{4,40})"/i);
-  if (ld) return ld[1].trim();
+  if (ld && personName(ld[1])) return personName(ld[1]);
   const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-  for (const rx of OWNER_RX) { const m = text.match(rx); if (m && !NOT_NAMES.test(m[1]) && m[1].split(' ').length <= 3) return m[1].trim(); }
+  for (const rx of OWNER_RX) { const re = new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g'); let m; while ((m = re.exec(text))) { const n = personName(m[1]); if (n && !NOT_NAMES.test(n)) return n; } }
   return '';
 }
 async function findOwner(b, slugName) {
@@ -225,7 +232,7 @@ async function runDaily(rep, opts) {
     for (let i = out.length - 1; i >= 0; i--) if (called[out[i].phone]) out.splice(i, 1);
   }
   const final = out.slice(0, target + 7);
-  final.forEach(b => { const by = String(b.slug || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){0,2})$/i); if (by) { b.owner = by[1].replace(/\b\w/g, x => x.toUpperCase()); b.ownerSrc = 'listing profile'; } });
+  final.forEach(b => { const by = String(b.slug || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){1,2})$/i); const n = by && personName(by[1].replace(/\b\w/g, x => x.toUpperCase()).split(' ').slice(0, 2).join(' ')); if (n) { b.owner = n; b.ownerSrc = 'listing profile'; } });
   const list = final.map(b => ({ name: b.name, phone: b.phone, town: b.town, addr: b.addr || '', website: b.website || '', rating: b.rating || 0, reviews: b.reviews == null ? -1 : b.reviews, maps: b.maps || '',
     industry, src: 'listing', platform: b.platforms[0], platforms: b.platforms, profiles: b.urls, owner: b.owner || '', ownerSrc: b.ownerSrc || '', contact: b.owner || '',
     vcheck: b.vcheck || '', vnote: b.vnote || '', status: '', note: '' }));
@@ -264,7 +271,9 @@ async function dailyReps() {
 async function enrichDaily(email) {
   const k = 'listing_daily_' + email;
   const rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${k}`)[0] || {}).v || 'null');
-  if (!rec || rec.enriched) return rec;
+  if (!rec) return rec;
+  rec.list.forEach(b => { if (b.owner && !personName(b.owner)) { b.owner = ''; b.ownerSrc = ''; b.contact = ''; } });
+  if (rec.enriched) { await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`; return rec; }
   const digits = x => String(x || '').replace(/\D/g, '');
   const done = await Promise.all(rec.list.map(async b => {
     if (!b.website) return Object.assign(b, { vcheck: 'nosite', vnote: 'No website: confirm the name when they answer' });
