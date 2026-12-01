@@ -5041,7 +5041,7 @@ setInterval(function(){
   }
 },60000);
 setInterval(function(){
-  if (!PH) return;
+  if (!PH || !Number(PH.end)) { if(PH){ PH=null; save('sdr_ph',PH); } $('phChip').style.display='none'; return; }
   var left=PH.end-Date.now();
   if (left<=0){ toast('⚡ Power hour done: '+PH.dials+' dials.'); chime(); PH=null; save('sdr_ph',PH); $('phChip').style.display='none'; return; }
   $('phChip').style.display='block';
