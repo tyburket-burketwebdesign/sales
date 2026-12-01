@@ -980,6 +980,10 @@ table th{font-size:11px;letter-spacing:.4px}
             <div id="ph-list" style="margin-top:8px"></div>
             <div class="row" style="margin-top:10px;gap:6px;align-items:flex-end"><div><label>Area code</label><input id="ph-ac" placeholder="239" style="max-width:90px"></div><div><label>or city</label><input id="ph-city" placeholder="Fort Myers" style="max-width:150px"></div><button class="btn-blue btn-sm" onclick="phSearch()">Find numbers</button><span class="hint" id="ph-price"></span></div>
             <div id="ph-results" style="margin-top:8px"></div></div>
+          <div class="card" style="grid-column:span 2"><div class="row" style="justify-content:space-between"><b style="font-size:15px">&#127919; Paid-listing prospector</b><span class="hint" id="pr-acct"></span></div>
+            <div class="hint" style="line-height:1.6">Every weekday at 5:30 AM ET it searches each rep's territory for businesses already paying for leads (HomeAdvisor, Angi, Thumbtack, Google Guaranteed and Google Ads), matches them to Google Maps, checks their website, and drops a fresh list in the rep's Custom Lists. About 12 searches per rep per day.</div>
+            <div class="row" style="gap:6px;align-items:flex-end;margin-top:10px"><div><label>Rep</label><select id="pr-rep"></select></div><div><label>Industry</label><select id="pr-ind"><option value="">Next in rotation</option></select></div><div><label>Towns</label><select id="pr-towns"><option>2</option><option selected>3</option><option>4</option></select></div><button class="btn-go btn-sm" id="pr-go" onclick="prRun()">Run now</button></div>
+            <div id="pr-out" class="hint" style="margin-top:8px"></div></div>
           <div class="card" style="grid-column:span 2"><b style="font-size:15px">&#128274; Team &amp; permissions</b>
             <div class="row" style="gap:6px;align-items:flex-end;margin-top:8px;padding:10px;background:var(--chip);border-radius:12px">
               <div><label>Name</label><input id="si-name" placeholder="New rep's name" style="max-width:170px"></div>
@@ -2595,7 +2599,7 @@ gotoView=function(v){
   _gotoView0(v); var ws=wsOf(v); WS_LAST[ws]=v; wsShow(ws);
   try{ history.replaceState(null,'','#'+v); }catch(e){}
   if(v==='reports') rpLoad();
-  if(v==='settings'){ stLoad(); sysLoad('st-sys'); }
+  if(v==='settings'){ stLoad(); sysLoad('st-sys'); prLoad(); }
   if((v==='billing'||v==='hq'||v==='clients') && isOwner()) waveAutoSync();
   window.scrollTo(0,0);
 };
@@ -3016,6 +3020,22 @@ function phRelease(sid,num){
 function stInvite(){
   var em=$('si-email').value.trim(), nm=$('si-name').value.trim(); if(!em) return toast('Their email first.');
   api('user.invite',{email:em,name:nm,territory:$('si-terr').value,caller_id:$('si-cid').value}).then(function(d){ $('si-email').value=''; $('si-name').value=''; inviteResult(em,d); stLoad(); }).catch(function(e){ toast(e.message); });
+}
+function prLoad(){
+  api('own.prospect.status').then(function(d){
+    if(!d.connected){ $('pr-acct').textContent='SERPAPI_KEY not set'; return; }
+    $('pr-acct').textContent=d.account?((d.account.plan||'SerpApi')+' · '+d.account.left+' searches left this month'):'';
+    $('pr-rep').innerHTML=d.reps.map(function(r){return '<option value="'+esc(r.email)+'">'+esc(r.name||r.email)+(r.territory?' ('+r.territory+')':'')+'</option>';}).join('');
+    if($('pr-ind').options.length<2) $('pr-ind').innerHTML+=d.industries.map(function(i){return '<option>'+esc(i)+'</option>';}).join('');
+    var L=d.last; $('pr-out').innerHTML=L?('Last daily run '+fdate(L.at)+': '+(L.runs||[]).map(function(r){return esc((r.rep||'').split('@')[0])+' '+(r.error?'error: '+esc(r.error):(r.added+' new from '+esc(r.industry)));}).join(' · ')):'No daily run yet.';
+  }).catch(function(e){ $('pr-acct').textContent=e.message; });
+}
+function prRun(){
+  var b=$('pr-go'); b.disabled=true; b.textContent='Searching... (up to a minute)';
+  api('own.prospect.run',{email:$('pr-rep').value,industry:$('pr-ind').value,towns:$('pr-towns').value}).then(function(r){
+    $('pr-out').innerHTML='<b>'+r.added+' new leads</b> added to '+esc(r.rep)+'’s Custom Lists ('+esc(r.industry)+' in '+esc(r.towns.join(', '))+'). '+r.searches+' searches, '+r.found+' paid listings found, '+r.matched+' matched on Google Maps.'+(r.errors&&r.errors.length?' <span style="color:var(--red)">'+esc(r.errors.join('; '))+'</span>':'');
+    prLoad();
+  }).catch(function(e){ alert(e.message); }).finally(function(){ b.disabled=false; b.textContent='Run now'; });
 }
 function stUser(em,terr,cid){
   var u=(TEAM_ROWS||[]).find(function(x){return x.email===em;})||{};
