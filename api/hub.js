@@ -349,6 +349,7 @@ module.exports = async function handler(req, res) {
         return ok({ connected: !!process.env.SERPAPI_KEY, last, reps, industries: PR.INDUSTRIES,
           account: acct ? { plan: acct.plan_name, left: acct.plan_searches_left != null ? acct.plan_searches_left : acct.total_searches_left, perMonth: acct.searches_per_month, used: acct.this_month_usage } : null });
       }
+      if (a === 'own.prospect.debug') { const PR = require('./_lib/prospect.js'); return ok(await PR.debugResolve(String(P.email || ''), Number(P.n) || 6)); }
       if (a === 'own.prospect.run') {
         const PR = require('./_lib/prospect.js');
         const rep = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE email=${String(P.email || '').toLowerCase()}`)[0];
