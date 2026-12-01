@@ -280,6 +280,11 @@ module.exports = async function handler(req, res) {
       return ok({ rec: fresh ? rec : null, stale: rec && !fresh ? { date: rec.date, industry: rec.industry } : null,
         industries: OWNER ? PR.INDUSTRIES : undefined });
     }
+    if (a === 'listing.enrich') {
+      const PR = require('./_lib/prospect.js');
+      const who = OWNER && P.email ? String(P.email).toLowerCase() : user.email;
+      return ok({ rec: await PR.enrichDaily(who) });
+    }
     if (a === 'company.value') {
       const phone = C.normPhone(P.phone);
       const cur = (await sql`SELECT rep FROM companies WHERE phone=${phone}`)[0];
