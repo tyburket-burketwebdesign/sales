@@ -58,7 +58,7 @@ async function resolve(c, st) {
   if (!geoCache[where]) geoCache[where] = C.geocodeCity(where).catch(() => null);
   const loc = await geoCache[where];
   let res = [];
-  try { res = loc ? await C.placesBiased(c.name + ' ' + c.town, loc.lat, loc.lng, 60000) : await C.placesSearch(c.name + ' ' + where); } catch (e) { c._err = e.message; return null; }
+  try { res = loc ? await C.placesBiased(c.name + ' ' + c.town, loc.lat, loc.lng, 50000) : await C.placesSearch(c.name + ' ' + where); } catch (e) { c._err = e.message; return null; }
   c._top = res.slice(0, 3).map(b => b.name + ' / ' + (b.phone || 'no phone'));
   const want = toks(c.name); let best = null, score = 0;
   for (const b of res.slice(0, 6)) {
