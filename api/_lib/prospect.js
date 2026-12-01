@@ -58,7 +58,8 @@ async function resolve(c, st) {
   if (!geoCache[where]) geoCache[where] = C.geocodeCity(where).catch(() => null);
   const loc = await geoCache[where];
   let res = [];
-  try { res = loc ? await C.placesBiased(c.name + ' ' + c.town, loc.lat, loc.lng, 60000) : await C.placesSearch(c.name + ' ' + where); } catch (e) { return null; }
+  try { res = loc ? await C.placesBiased(c.name + ' ' + c.town, loc.lat, loc.lng, 60000) : await C.placesSearch(c.name + ' ' + where); } catch (e) { c._err = e.message; return null; }
+  c._top = res.slice(0, 3).map(b => b.name + ' / ' + (b.phone || 'no phone'));
   const want = toks(c.name); let best = null, score = 0;
   for (const b of res.slice(0, 6)) {
     const have = new Set(toks(b.name));
@@ -93,6 +94,7 @@ async function runForRep(rep, opts) {
   results.forEach(r => { if (Array.isArray(r)) r.forEach(c => { const k = toks(c.name).join(' ') + '|' + c.town; if (seenName[k]) { seenName[k].platforms.add(c.platform); return; } c.platforms = new Set([c.platform]); seenName[k] = c; cands.push(c); }); });
   /* match to Google Maps, 10 at a time */
   const matched = [];
+  await sql`INSERT INTO kv (k, v) VALUES (${'prospect_cands_' + rep.email}, ${JSON.stringify(cands.slice(0, 40).map(c => ({ name: c.name, town: c.town, platforms: Array.from(c.platforms), phone: c.phone || '', domain: c.domain || '' })))}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   for (let i = 0; i < cands.length && i < 60; i += 10) {
     const got = await Promise.all(cands.slice(i, i + 10).map(c => resolve(c, st).then(m => m && Object.assign(m, { platforms: Array.from(c.platforms) }))));
     got.forEach(m => m && matched.push(m));
@@ -136,4 +138,10 @@ async function runAll(opts) {
   return out;
 }
 
-module.exports = { runAll, runForRep, serpAccount, INDUSTRIES, TOWNS };
+async function debugResolve(email, n) {
+  const cands = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'prospect_cands_' + email}`)[0] || {}).v || '[]').slice(0, n || 6);
+  const out = [];
+  for (const c of cands) { c.platforms = new Set(c.platforms); const m = await resolve(c, 'FL'); out.push({ name: c.name, town: c.town, plats: Array.from(c.platforms), err: c._err, top: c._top, match: m && m.name }); }
+  return out;
+}
+module.exports = { debugResolve, runAll, runForRep, serpAccount, INDUSTRIES, TOWNS };
