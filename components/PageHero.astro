@@ -1,0 +1,46 @@
+---
+import { Image } from 'astro:assets';
+import { image } from '../data/images';
+import Breadcrumbs from './Breadcrumbs.astro';
+interface Props {
+  title: string;
+  lede?: string;
+  img?: string;
+  imgAlt?: string;
+  crumbs?: { href: string; label: string }[];
+  cta?: boolean;
+}
+const { title, lede, img, imgAlt = '', crumbs = [], cta = true } = Astro.props;
+---
+<section class={`phero ${img ? 'phero--img' : ''}`}>
+  <div class="wrap phero__grid">
+    <div class="phero__text">
+      {crumbs.length > 0 && <Breadcrumbs items={crumbs} />}
+      <h1>{title}</h1>
+      {lede && <p class="lede">{lede}</p>}
+      {cta && (
+        <div class="phero__actions">
+          <a class="btn btn--primary" href="#estimate">Get a free estimate</a>
+          <a class="btn btn--ghost" href="tel:+14079078308">Call (407) 907-8308</a>
+        </div>
+      )}
+      <slot />
+    </div>
+    {img && (
+      <div class="phero__media">
+        <Image src={image(img)} alt={imgAlt} widths={[480, 760, 1100]} sizes="(max-width: 900px) 100vw, 50vw" loading="eager" fetchpriority="high" />
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .phero { padding-block: clamp(2.5rem, 2rem + 3vw, 5rem); background: var(--concrete); border-bottom: 1px solid var(--line); }
+  .phero__grid { display: grid; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+  .phero--img .phero__grid { grid-template-columns: 1.05fr 1fr; }
+  .phero__text h1 { max-width: 18ch; }
+  .phero__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+  .phero__media { border: 7px solid var(--joint); }
+  .phero__media :global(img) { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  @media (max-width: 900px) { .phero--img .phero__grid { grid-template-columns: 1fr; } }
+</style>

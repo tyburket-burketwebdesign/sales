@@ -1,0 +1,17 @@
+---
+// <Callout type="tip" title="Optional title">Text</Callout>   type: tip | warning | note
+interface Props { type?: 'tip' | 'warning' | 'note'; title?: string; }
+const { type = 'tip', title } = Astro.props;
+const label = { tip: 'Tip', warning: 'Heads up', note: 'Good to know' }[type];
+---
+<aside class={`callout callout--${type}`}>
+  <p class="callout__title">{title ?? label}</p>
+  <div class="callout__body"><slot /></div>
+</aside>
+<style>
+  .callout { margin: 2rem 0; padding: 1.1rem 1.3rem; background: var(--concrete); border-left: 5px solid var(--brand); }
+  .callout--warning { border-left-color: #c2410c; background: #fdf3ee; }
+  .callout--note { border-left-color: var(--stone); }
+  .callout__title { font-weight: 700; font-variation-settings: 'wdth' 110; margin: 0 0 .35rem; }
+  .callout__body :global(p:last-child) { margin-bottom: 0; }
+</style>

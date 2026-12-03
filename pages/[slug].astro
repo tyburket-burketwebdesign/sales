@@ -1,0 +1,27 @@
+---
+// One route for every top-level page that comes from data:
+// the six service pages and every blog post (posts keep their old WordPress URLs, e.g. /paver-sealing-florida-worth-it/).
+import { getCollection, type CollectionEntry } from 'astro:content';
+import ServicePage from '../components/ServicePage.astro';
+import BlogPost from '../components/BlogPost.astro';
+import { services } from '../data/site';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
+    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+  const relatedFor = (post: CollectionEntry<'blog'>) => {
+    const others = posts.filter((p) => p.id !== post.id);
+    const same = others.filter((p) => p.data.category === post.data.category || (post.data.service && p.data.service === post.data.service));
+    return [...same, ...others.filter((p) => !same.includes(p))].slice(0, 3);
+  };
+
+  return [
+    ...services.map((service) => ({ params: { slug: service.slug }, props: { kind: 'service' as const, service } })),
+    ...posts.map((post) => ({ params: { slug: post.id }, props: { kind: 'post' as const, post, related: relatedFor(post) } })),
+  ];
+}
+
+const props = Astro.props as any;
+---
+{props.kind === 'service' ? <ServicePage service={props.service} /> : <BlogPost post={props.post} related={props.related} />}

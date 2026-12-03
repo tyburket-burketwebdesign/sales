@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import ServiceTiles from '../components/ServiceTiles.astro';
+import { site } from '../data/site';
+---
+<Base title="Thanks, we got your request | Jax Teller Brick Pavers" description="Your estimate request was sent." noindex>
+  <section class="section thanks">
+    <div class="wrap measure">
+      <h1>Thanks. Your request is in.</h1>
+      <p class="lede">Bernardo will call or text you within one business day to talk about your project and set up a time to see it.</p>
+      <p>Need to reach us sooner? Call or text <a href={site.phoneHref}><strong>{site.phone}</strong></a>.</p>
+      <p><a class="btn btn--ghost" href="/projects/">See our recent work</a></p>
+    </div>
+  </section>
+  <section class="section section--concrete"><div class="wrap"><div class="heading"><h2>While you wait</h2></div><ServiceTiles /></div></section>
+</Base>
+<style>.thanks h1 { max-width: 16ch; }</style>

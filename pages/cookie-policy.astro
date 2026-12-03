@@ -1,0 +1,24 @@
+---
+import Legal from '../components/Legal.astro';
+import { site } from '../data/site';
+---
+<Legal title="Cookie policy" description="How Jax Teller Brick Pavers uses cookies on this website." path="/cookie-policy/">
+  <p>Jax Teller Brick Pavers uses cookies to recognize you as a repeat visitor and to understand how visitors use the site. This information is anonymous, and we use it to make the site easier to use.</p>
+  <h2>What are cookies?</h2>
+  <p>Cookies are small text files placed on your computer by websites you visit. They are widely used to make websites work, or work more efficiently, and to give information to the site's owner.</p>
+  <h2>How we use cookies</h2>
+  <ul>
+    <li>Recognize you when you return to the site</li>
+    <li>Understand traffic patterns and how people use the site</li>
+    <li>Improve how the site works</li>
+  </ul>
+  <p>Some parts of the site, like our reviews, photos and Google posts, are shown through embedded tools from Local Marketing Manager and Google, which may set their own cookies.</p>
+  <h2>Managing cookies</h2>
+  <p>Most browsers let you control cookies in their settings. To learn more, including how to see and delete cookies, visit <a href="https://www.allaboutcookies.org" rel="noopener">allaboutcookies.org</a>.</p>
+  <h2>Questions or comments</h2>
+  <ul>
+    <li>Email: <a href={`mailto:${site.email}`}>{site.email}</a></li>
+    <li>Phone: <a href={site.phoneHref}>{site.phone}</a></li>
+    <li>Mail: {site.address.street}, {site.address.city}, {site.address.state} {site.address.zip}</li>
+  </ul>
+</Legal>

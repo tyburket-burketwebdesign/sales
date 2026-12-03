@@ -1,0 +1,20 @@
+---
+import Legal from '../components/Legal.astro';
+import { site } from '../data/site';
+---
+<Legal title="Privacy policy" description="How Jax Teller Brick Pavers handles the information you share on this website." path="/privacy-policy/">
+  <p>Thank you for visiting Jax Teller Brick Pavers. We take your privacy seriously and are committed to protecting it online.</p>
+  <h2>Your privacy online</h2>
+  <p>We respect your right to privacy. Jax Teller Brick Pavers will not knowingly share information you provide with anyone except as required or permitted by law. We do not sell names or lists. We use the information you send through our forms to respond to your request, prepare estimates and plan projects.</p>
+  <p>When you request an estimate, the details and any photos you upload are sent to us through secure third-party services (Vercel for hosting and file storage, and Zapier to deliver the request by email). They are used only to respond to you.</p>
+  <p>Information sent over the internet may reach people it was not intended for, and this is beyond our control. Transmissions may not be fully secure.</p>
+  <p>This website is provided as a service to visitors, without warranty of any kind, express or implied. Use of this website and its links is subject to these terms and to all laws that apply to the use of the internet and of information.</p>
+  <p>Use of this website is also subject to all laws covering copyrighted material and intellectual property. Jax Teller Brick Pavers may revise these terms from time to time.</p>
+  <h2>Questions or comments</h2>
+  <p>If you have questions about this policy, contact us:</p>
+  <ul>
+    <li>Email: <a href={`mailto:${site.email}`}>{site.email}</a></li>
+    <li>Phone: <a href={site.phoneHref}>{site.phone}</a></li>
+    <li>Mail: {site.address.street}, {site.address.city}, {site.address.state} {site.address.zip}</li>
+  </ul>
+</Legal>

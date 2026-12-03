@@ -1,0 +1,139 @@
+/* Jax Teller Brick Pavers
+   Light, concrete-gray neutrals with the brand's safety yellow as the only accent.
+   One family (Archivo) used at two widths: wide for headlines, normal for reading. */
+
+:root {
+  --white: #ffffff;
+  --concrete: #f2f3f1;      /* section background, like a fresh Scandina Gray paver */
+  --joint: #d8cfbf;         /* polymeric sand: dividers and the mosaic joints */
+  --line: #e2e2dd;
+  --ink: #1d2126;           /* text */
+  --stone: #5b626b;         /* secondary text */
+  --brand: #ffc107;         /* from the logo */
+  --brand-hover: #f0b400;
+  --brand-ink: #6b4f00;     /* yellow-family text that passes contrast on white */
+  --focus: #1f5fbf;
+
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.5625rem;
+  --step-3: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
+  --step-4: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --space-6: clamp(4rem, 3rem + 4vw, 7rem);
+
+  --radius: 4px;
+  --wrap: 1180px;
+  --measure: 66ch;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-variation-settings: 'wdth' 100;
+  font-size: var(--step-0);
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--white);
+  text-rendering: optimizeLegibility;
+}
+
+img, svg, video, iframe { max-width: 100%; display: block; }
+img { height: auto; }
+
+h1, h2, h3, h4 {
+  font-family: var(--font);
+  font-variation-settings: 'wdth' 116;
+  font-weight: 680;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  margin: 0 0 var(--space-2);
+  text-wrap: balance;
+}
+h1 { font-size: var(--step-4); font-weight: 720; }
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-1); font-variation-settings: 'wdth' 108; line-height: 1.25; }
+p { margin: 0 0 var(--space-2); text-wrap: pretty; }
+
+a { color: var(--ink); text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--ink); }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+
+.wrap { width: min(100% - 2.5rem, var(--wrap)); margin-inline: auto; }
+.measure { max-width: var(--measure); }
+.section { padding-block: var(--space-6); }
+.section--concrete { background: var(--concrete); }
+.section--tight { padding-block: var(--space-5); }
+.lede { font-size: var(--step-1); color: var(--stone); line-height: 1.5; max-width: 60ch; }
+.muted { color: var(--stone); }
+.small { font-size: var(--step--1); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link { position: absolute; left: -999px; top: 0; z-index: 100; background: var(--ink); color: #fff; padding: .75rem 1rem; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 48px; padding: .75rem 1.35rem;
+  font: inherit; font-weight: 650; font-variation-settings: 'wdth' 108;
+  border-radius: var(--radius); border: 2px solid transparent;
+  text-decoration: none; cursor: pointer; line-height: 1.1;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.btn--primary { background: var(--brand); color: var(--ink); }
+.btn--primary:hover { background: var(--brand-hover); }
+.btn--ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
+.btn--ghost:hover { background: var(--ink); color: #fff; }
+.btn--block { width: 100%; }
+
+/* Section heading pattern: heading + a sand-colored "joint" rule under it */
+.heading { margin-bottom: var(--space-4); }
+.heading h2 { margin-bottom: .75rem; }
+.heading::before { content: ''; display: block; width: 56px; height: 5px; background: var(--brand); margin-bottom: 1.1rem; }
+.heading--center { text-align: center; }
+.heading--center::before { margin-inline: auto; }
+.heading p { color: var(--stone); max-width: 60ch; }
+.heading--center p { margin-inline: auto; }
+
+/* Lists with a paver-square bullet */
+.ticks { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: .6rem; }
+.ticks li { position: relative; padding-left: 1.6rem; }
+.ticks li::before { content: ''; position: absolute; left: 0; top: .55em; width: .65rem; height: .65rem; background: var(--brand); border: 1px solid var(--brand-ink); }
+
+/* Widgets from Local Marketing Manager */
+.widget { width: 100%; }
+.widget iframe { width: 100%; border: 0; }
+
+/* Forms */
+.field { display: grid; gap: .35rem; }
+.field label { font-weight: 600; font-size: var(--step--1); }
+.field .hint { font-size: var(--step--1); color: var(--stone); }
+input, select, textarea {
+  font: inherit; color: var(--ink); width: 100%;
+  min-height: 48px; padding: .65rem .8rem;
+  background: #fff; border: 1.5px solid #c9cbc6; border-radius: var(--radius);
+}
+textarea { min-height: 130px; resize: vertical; }
+input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: 3px solid rgba(255, 193, 7, .55); outline-offset: 0; }
+.hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

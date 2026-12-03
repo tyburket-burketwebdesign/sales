@@ -1,0 +1,44 @@
+---
+// The site's signature element: photos laid in a running-bond pattern with sand-colored joints,
+// the way a paver installer would set them.
+import { Image } from 'astro:assets';
+import { image } from '../data/images';
+interface Props { tiles: { name: string; alt: string }[]; eager?: boolean; }
+const { tiles, eager = false } = Astro.props;
+const rows = [tiles.slice(0, 2), tiles.slice(2, 5), tiles.slice(5, 7)].filter((r) => r.length);
+---
+<div class="mosaic" aria-hidden={tiles.every((t) => !t.alt) ? 'true' : undefined}>
+  {rows.map((row, r) => (
+    <div class={`mosaic__row mosaic__row--${r % 2 === 0 ? 'even' : 'odd'}`}>
+      {row.map((t, i) => (
+        <div class="mosaic__tile">
+          <Image src={image(t.name)} alt={t.alt} widths={[360, 560, 820]} sizes="(max-width: 900px) 60vw, 380px"
+            loading={eager && r === 0 ? 'eager' : 'lazy'} fetchpriority={eager && r === 0 && i === 0 ? 'high' : 'auto'} />
+        </div>
+      ))}
+    </div>
+  ))}
+</div>
+
+<style>
+  .mosaic { --j: 7px; --row: clamp(120px, 12.5vw, 190px); background: var(--joint); padding: var(--j); display: grid; gap: var(--j); overflow: hidden; border-radius: 2px; }
+  .mosaic__row { display: grid; gap: var(--j); height: var(--row); }
+  .mosaic__row:nth-child(1) { grid-template-columns: 1.55fr 1fr; height: calc(var(--row) * 1.25); }
+  .mosaic__row:nth-child(2) { grid-template-columns: .55fr 1fr 1fr; margin-right: -22%; }
+  .mosaic__row:nth-child(3) { grid-template-columns: 1fr 1.45fr; }
+  .mosaic__tile { height: 100%; overflow: hidden; background: var(--concrete); }
+  .mosaic__tile :global(img) { width: 100%; height: 100%; object-fit: cover; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mosaic__tile { animation: set .7s cubic-bezier(.2,.7,.2,1) both; }
+    .mosaic__row:nth-child(1) .mosaic__tile:nth-child(1) { animation-delay: .05s; }
+    .mosaic__row:nth-child(1) .mosaic__tile:nth-child(2) { animation-delay: .15s; }
+    .mosaic__row:nth-child(2) .mosaic__tile:nth-child(1) { animation-delay: .25s; }
+    .mosaic__row:nth-child(2) .mosaic__tile:nth-child(2) { animation-delay: .32s; }
+    .mosaic__row:nth-child(2) .mosaic__tile:nth-child(3) { animation-delay: .39s; }
+    .mosaic__row:nth-child(3) .mosaic__tile:nth-child(1) { animation-delay: .46s; }
+    .mosaic__row:nth-child(3) .mosaic__tile:nth-child(2) { animation-delay: .53s; }
+    @keyframes set { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  }
+  @media (max-width: 960px) { .mosaic { --row: clamp(110px, 26vw, 200px); } }
+</style>

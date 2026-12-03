@@ -1,0 +1,24 @@
+---
+// <CostTable caption="Typical installed cost in Pinellas County" rows={[["Paver patio", "$13 to $20 per sq ft"], ...]} note="Optional footnote" />
+interface Props { caption?: string; head?: [string, string]; rows: [string, string][]; note?: string; }
+const { caption, head = ['Project', 'Typical range'], rows, note } = Astro.props;
+---
+<figure class="cost">
+  <table>
+    {caption && <caption>{caption}</caption>}
+    <thead><tr><th scope="col">{head[0]}</th><th scope="col">{head[1]}</th></tr></thead>
+    <tbody>{rows.map(([a, b]) => <tr><th scope="row">{a}</th><td>{b}</td></tr>)}</tbody>
+  </table>
+  {note && <figcaption>{note}</figcaption>}
+</figure>
+<style>
+  .cost { margin: 2rem 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  caption { text-align: left; font-weight: 700; font-variation-settings: 'wdth' 110; padding-bottom: .6rem; }
+  th, td { text-align: left; padding: .75rem .9rem; border-bottom: 1px solid var(--line); }
+  thead th { background: var(--ink); color: #fff; font-weight: 600; }
+  tbody th { font-weight: 600; }
+  tbody tr:nth-child(even) { background: var(--concrete); }
+  td { font-variant-numeric: tabular-nums; }
+  figcaption { font-size: var(--step--1); color: var(--stone); margin-top: .6rem; }
+</style>

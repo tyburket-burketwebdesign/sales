@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import ReviewsBadge from '../components/ReviewsBadge.astro';
+import ReviewsSlider from '../components/ReviewsSlider.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { site } from '../data/site';
+---
+<Base title="Reviews | Jax Teller Brick Pavers in Largo, FL" description={`Read reviews from homeowners across Pinellas County. Jax Teller Brick Pavers is rated ${site.rating.value} on Google.`}>
+  <PageHero title="Real reviews from our clients" lede="Looking for honest reviews before starting your project? Homeowners across Pinellas County share their experience with our driveway, patio, pool deck and walkway work." crumbs={[{ href: '/testimonials/', label: 'Reviews' }]} />
+  <section class="section">
+    <div class="wrap rev">
+      <div>
+        <h2>Our rating</h2>
+        <ReviewsBadge />
+      </div>
+      <div class="measure">
+        <h2>What clients mention</h2>
+        <p>Our clients often point out our attention to detail, professionalism and ability to bring their ideas to life. Whether it's a new paver driveway, a backyard patio or a pool deck renovation, we treat every project with care and precision.</p>
+        <p>Already worked with us? A Google review helps other homeowners decide, and we read every one.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section section--concrete">
+    <div class="wrap"><div class="heading heading--center"><h2>Reviews from Google</h2></div><ReviewsSlider /></div>
+  </section>
+  <CtaBand />
+</Base>
+<style>
+  .rev { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+  @media (max-width: 860px) { .rev { grid-template-columns: 1fr; } }
+</style>

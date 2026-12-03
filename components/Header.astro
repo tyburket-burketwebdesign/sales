@@ -1,0 +1,121 @@
+---
+import { site, nav } from '../data/site';
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+---
+<div class="topbar">
+  <div class="wrap topbar__inner">
+    <p class="topbar__offer">{site.offer}. <a href="/contact/">Ask about it</a></p>
+    <p class="topbar__meta">
+      <span>Licensed and insured</span>
+      <span>{site.address.city}, {site.address.state}</span>
+    </p>
+  </div>
+</div>
+<header class="header">
+  <div class="wrap header__inner">
+    <a href="/" class="header__logo" aria-label={`${site.name} home`}>
+      <img src="/logo.svg" alt={site.name} width="147" height="60" />
+    </a>
+
+    <button class="header__toggle" aria-expanded="false" aria-controls="site-nav">
+      <span class="sr-only">Menu</span>
+      <span class="bars" aria-hidden="true"></span>
+    </button>
+
+    <nav id="site-nav" class="nav" aria-label="Main">
+      <ul class="nav__list">
+        {nav.map((item) => (
+          <li class={`nav__item ${item.children ? 'has-children' : ''}`}>
+            <a href={item.href} class="nav__link" aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a>
+            {item.children && (
+              <ul class="nav__sub">
+                {item.children.map((c) => <li><a href={c.href}>{c.label}</a></li>)}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div class="nav__actions">
+        <a class="nav__phone" href={site.phoneHref}>{site.phone}</a>
+        <a class="btn btn--primary" href="/contact/">Get a free estimate</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="callbar" aria-label="Quick contact">
+  <a href={site.phoneHref} class="callbar__call">Call {site.phone}</a>
+  <a href="/contact/" class="callbar__quote">Free estimate</a>
+</div>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('.header__toggle');
+  const navEl = document.getElementById('site-nav');
+  btn?.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!open));
+    navEl?.classList.toggle('is-open', !open);
+    document.body.classList.toggle('nav-open', !open);
+  });
+</script>
+
+<style>
+  .topbar { background: var(--ink); color: #e9eaea; font-size: var(--step--1); }
+  .topbar__inner { display: flex; justify-content: space-between; gap: 1rem; padding-block: .5rem; }
+  .topbar p { margin: 0; }
+  .topbar a { color: var(--brand); }
+  .topbar__meta { display: flex; gap: 1.25rem; color: #b9bdc2; }
+  @media (max-width: 720px) { .topbar__meta { display: none; } }
+
+  .header { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.97); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .header__inner { display: flex; align-items: center; gap: 1.5rem; min-height: 80px; }
+  .header__logo img { width: 147px; height: auto; }
+
+  .nav { display: flex; align-items: center; gap: 1.5rem; margin-left: auto; }
+  .nav__list { list-style: none; display: flex; gap: .15rem; margin: 0; padding: 0; }
+  .nav__item { position: relative; }
+  .nav__link { display: block; padding: .6rem .7rem; text-decoration: none; font-weight: 560; font-size: .98rem; border-bottom: 3px solid transparent; }
+  .nav__link[aria-current='page'] { border-bottom-color: var(--brand); }
+  .nav__link:hover { border-bottom-color: var(--joint); }
+  .nav__sub {
+    list-style: none; margin: 0; padding: .5rem 0; position: absolute; top: 100%; left: 0; min-width: 260px;
+    background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--brand);
+    visibility: hidden; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s, visibility .15s;
+  }
+  .nav__sub a { display: block; padding: .55rem 1rem; text-decoration: none; }
+  .nav__sub a:hover { background: var(--concrete); }
+  .has-children:hover .nav__sub, .has-children:focus-within .nav__sub { visibility: visible; opacity: 1; transform: none; }
+
+  .nav__actions { display: flex; align-items: center; gap: 1rem; }
+  .nav__phone { font-weight: 650; font-variation-settings: 'wdth' 108; text-decoration: none; white-space: nowrap; }
+
+  .header__toggle { display: none; margin-left: auto; width: 48px; height: 48px; background: none; border: 1.5px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+  .bars, .bars::before, .bars::after { display: block; width: 20px; height: 2px; background: var(--ink); margin: 0 auto; position: relative; content: ''; }
+  .bars::before { position: absolute; top: -6px; } .bars::after { position: absolute; top: 6px; }
+
+  @media (max-width: 1140px) {
+    .nav__phone { display: none; }
+  }
+  @media (max-width: 1020px) {
+    .header__toggle { display: block; }
+    .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0;
+      background: #fff; border-bottom: 1px solid var(--line); padding: .5rem 1.25rem 1.5rem; max-height: calc(100vh - 80px); overflow: auto; }
+    .nav.is-open { display: flex; }
+    .nav__list { flex-direction: column; }
+    .nav__link { padding: .8rem 0; border-bottom: 1px solid var(--line); }
+    .nav__sub { position: static; visibility: visible; opacity: 1; transform: none; border: 0; padding: 0 0 .5rem .75rem; min-width: 0; }
+    .nav__sub a { padding: .45rem 0; color: var(--stone); }
+    .nav__actions { flex-direction: column; align-items: stretch; margin-top: 1rem; }
+    .nav__phone { display: block; text-align: center; padding: .75rem; border: 2px solid var(--ink); border-radius: var(--radius); }
+  }
+
+  .callbar { display: none; }
+  @media (max-width: 720px) {
+    .callbar { display: grid; grid-template-columns: 1fr 1fr; position: fixed; bottom: 0; left: 0; right: 0; z-index: 60; box-shadow: 0 -1px 0 var(--line); }
+    .callbar a { display: flex; align-items: center; justify-content: center; min-height: 56px; font-weight: 650; text-decoration: none; }
+    .callbar__call { background: var(--ink); color: #fff; }
+    .callbar__quote { background: var(--brand); color: var(--ink); }
+    :global(body) { padding-bottom: 56px; }
+  }
+</style>

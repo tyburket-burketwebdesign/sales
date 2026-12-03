@@ -1,0 +1,34 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { cities, site } from '../../data/site';
+---
+<Base title="Service Areas | Brick Pavers in Pinellas County | Jax Teller Brick Pavers" description="Jax Teller Brick Pavers serves Largo, Clearwater, St. Petersburg, Seminole, Dunedin, Palm Harbor and Pinellas Park. Free estimates.">
+  <PageHero title="Where we work" lede={`We're based in Largo at ${site.address.street} and install, repair and seal pavers across these Pinellas County cities.`} crumbs={[{ href: '/service-areas/', label: 'Service areas' }]} />
+  <section class="section">
+    <div class="wrap">
+      <ul class="cities">
+        {cities.map((c) => (
+          <li>
+            <a href={`/service-areas/${c.slug}/`}>
+              <h2>{c.name}</h2>
+              <p>{c.intro}</p>
+              <span class="go">Pavers in {c.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <CtaBand />
+</Base>
+<style>
+  .cities { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+  .cities a { display: block; height: 100%; padding: 1.75rem; border: 1px solid var(--line); border-left: 5px solid var(--joint); text-decoration: none; }
+  .cities a:hover { border-left-color: var(--brand); background: var(--concrete); }
+  .cities h2 { font-size: var(--step-2); }
+  .cities p { color: var(--stone); }
+  .go { font-weight: 650; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  @media (max-width: 760px) { .cities { grid-template-columns: 1fr; } }
+</style>

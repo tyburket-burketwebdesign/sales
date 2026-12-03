@@ -1,0 +1,70 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import PostCard from '../../components/PostCard.astro';
+import LocalPosts from '../../components/LocalPosts.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { categories } from '../../content.config';
+import { catSlug } from '../../data/blog';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
+    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  return paginate(posts, { pageSize: 12 });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props as { page: Page<CollectionEntry<'blog'>> };
+const first = page.currentPage === 1;
+const [featured, ...rest] = first ? page.data : [undefined, ...page.data];
+const usedCats = new Set((await getCollection('blog')).map((p) => p.data.category));
+---
+<Base
+  title={first ? 'Paver Tips, Costs and Guides | Jax Teller Brick Pavers Blog' : `Blog, page ${page.currentPage} | Jax Teller Brick Pavers`}
+  description="Practical advice on paver driveways, pool decks, patios, repairs and sealing for homeowners in Largo and Pinellas County."
+>
+  <PageHero title="Paver advice for Pinellas County homeowners" lede="Costs, repairs, sealing, design ideas and local guides from the crew at Jax Teller Brick Pavers." crumbs={[{ href: '/blog/', label: 'Blog' }]} cta={false}>
+    <nav class="cats" aria-label="Blog categories">
+      {categories.filter((c) => usedCats.has(c)).map((c) => <a href={`/blog/category/${catSlug(c)}/`}>{c}</a>)}
+    </nav>
+  </PageHero>
+
+  <section class="section">
+    <div class="wrap">
+      {page.data.length === 0 && <p class="lede">New articles are on the way.</p>}
+      {featured && <ul class="list list--featured"><PostCard post={featured} featured /></ul>}
+      <ul class="list">{rest.filter(Boolean).map((p) => <PostCard post={p!} />)}</ul>
+
+      {(page.url.prev || page.url.next) && (
+        <nav class="pager" aria-label="Blog pages">
+          {page.url.prev ? <a class="btn btn--ghost" href={page.url.prev + (page.url.prev.endsWith('/') ? '' : '/')}>Newer posts</a> : <span />}
+          <span class="muted">Page {page.currentPage} of {page.lastPage}</span>
+          {page.url.next ? <a class="btn btn--ghost" href={page.url.next + (page.url.next.endsWith('/') ? '' : '/')}>Older posts</a> : <span />}
+        </nav>
+      )}
+    </div>
+  </section>
+
+  {first && (
+    <section class="section section--concrete">
+      <div class="wrap">
+        <div class="heading"><h2>From our Google Business Profile</h2></div>
+        <LocalPosts />
+      </div>
+    </section>
+  )}
+
+  <CtaBand />
+</Base>
+
+<style>
+  .cats { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+  .cats a { padding: .45rem .85rem; background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius); text-decoration: none; font-weight: 600; font-size: var(--step--1); }
+  .cats a:hover { border-color: var(--ink); }
+  .list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 2rem; }
+  .list--featured { grid-template-columns: 1fr; margin-bottom: 3.5rem; padding-bottom: 3rem; border-bottom: 1px solid var(--line); }
+  .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 3.5rem; }
+  @media (max-width: 900px) { .list { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .list { grid-template-columns: 1fr; } }
+</style>

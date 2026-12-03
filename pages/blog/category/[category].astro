@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import PostCard from '../../../components/PostCard.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import { categories } from '../../../content.config';
+import { catSlug } from '../../../data/blog';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft))
+    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  return categories
+    .map((name) => ({ name, posts: posts.filter((p) => p.data.category === name) }))
+    .filter((c) => c.posts.length)
+    .map((c) => ({ params: { category: catSlug(c.name) }, props: c }));
+}
+const { name, posts } = Astro.props;
+---
+<Base title={`${name} | Jax Teller Brick Pavers Blog`} description={`Articles about ${name.toLowerCase()} for homeowners in Largo and Pinellas County.`}>
+  <PageHero title={name} lede={`Articles about ${name.toLowerCase()} from Jax Teller Brick Pavers.`} crumbs={[{ href: '/blog/', label: 'Blog' }, { href: '#', label: name }]} cta={false} />
+  <section class="section">
+    <div class="wrap"><ul class="list">{posts.map((p) => <PostCard post={p} />)}</ul></div>
+  </section>
+  <CtaBand />
+</Base>
+<style>
+  .list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 2rem; }
+  @media (max-width: 900px) { .list { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .list { grid-template-columns: 1fr; } }
+</style>

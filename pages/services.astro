@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import ServiceTiles from '../components/ServiceTiles.astro';
+import Swatches from '../components/Swatches.astro';
+import CtaBand from '../components/CtaBand.astro';
+---
+<Base title="Brick Paver Services in Largo, FL | Jax Teller Brick Pavers" description="Paver driveways, pool decks, backyard patios, walkways, repairs, pressure washing and sealing in Largo and Pinellas County.">
+  <PageHero title="Quality brick paver solutions" lede="Upgrade your outdoor space with brick pavers built for lasting beauty. Here's everything we do." crumbs={[{ href: '/services/', label: 'Services' }]} />
+  <section class="section"><div class="wrap"><ServiceTiles /></div></section>
+  <section class="section section--concrete">
+    <div class="wrap">
+      <div class="heading"><h2>Popular paver colors</h2><p>We bring physical samples to every estimate.</p></div>
+      <Swatches />
+    </div>
+  </section>
+  <CtaBand />
+</Base>

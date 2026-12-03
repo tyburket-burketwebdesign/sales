@@ -1,0 +1,209 @@
+---
+import { Image } from 'astro:assets';
+import { render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import CtaBand from './CtaBand.astro';
+import { mdxComponents } from './blog/index';
+import { site, services } from '../data/site';
+import { image } from '../data/images';
+
+interface Props { post: CollectionEntry<'blog'>; related: CollectionEntry<'blog'>[]; }
+const { post, related } = Astro.props;
+const { Content, headings } = await render(post);
+const d = post.data;
+const url = `${site.url}/${post.id}/`;
+const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 230));
+const fmt = (dt: Date) => dt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const toc = headings.filter((h) => h.depth === 2);
+const service = services.find((s) => s.slug === d.service);
+const hero = d.hero ?? image('hero-front-entry-driveway');
+
+const schema: object[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: d.title,
+    description: d.description,
+    datePublished: d.date.toISOString(),
+    dateModified: (d.updated ?? d.date).toISOString(),
+    mainEntityOfPage: url,
+    author: { '@type': 'Person', name: 'Bernardo Pires' },
+    publisher: { '@type': 'Organization', name: site.name, logo: { '@type': 'ImageObject', url: `${site.url}/favicon-512.png` } },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${site.url}/blog/` },
+      { '@type': 'ListItem', position: 3, name: d.title, item: url },
+    ],
+  },
+];
+if (d.faqs?.length) {
+  schema.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: d.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  });
+}
+---
+<Base title={`${d.title} | Jax Teller Brick Pavers`} description={d.description} schema={schema} type="article" image={hero.src}>
+  <article>
+    <header class="ph">
+      <div class="wrap ph__grid">
+        <div>
+          <Breadcrumbs items={[{ href: '/blog/', label: 'Blog' }, { href: `/${post.id}/`, label: d.title }]} />
+          <p class="ph__cat"><a href={`/blog/#${d.category.toLowerCase().replace(/\s+/g, '-')}`}>{d.category}</a>{d.city && <span>{d.city}</span>}</p>
+          <h1>{d.title}</h1>
+          <p class="lede">{d.description}</p>
+          <p class="ph__meta">
+            <span>By Bernardo Pires</span>
+            <span><time datetime={d.date.toISOString()}>{fmt(d.date)}</time></span>
+            {d.updated && <span>Updated <time datetime={d.updated.toISOString()}>{fmt(d.updated)}</time></span>}
+            <span>{minutes} min read</span>
+          </p>
+        </div>
+        <div class="ph__img">
+          <Image src={hero} alt={d.heroAlt ?? ''} widths={[480, 800, 1200]} sizes="(max-width: 960px) 100vw, 560px" loading="eager" fetchpriority="high" />
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap post">
+      <aside class="post__side">
+        {toc.length > 2 && (
+          <nav class="toc" aria-label="In this article">
+            <p class="toc__title">In this article</p>
+            <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          </nav>
+        )}
+        <div class="side-cta">
+          <p><strong>Free estimates</strong><br />Licensed and insured. Based in Largo.</p>
+          <a class="btn btn--primary btn--block" href="/contact/">Get a free estimate</a>
+          <a class="side-phone" href={site.phoneHref}>{site.phone}</a>
+        </div>
+      </aside>
+
+      <div class="post__body">
+        {d.summary && (
+          <div class="summary">
+            <p class="summary__title">Quick answer</p>
+            <ul>{d.summary.map((s) => <li>{s}</li>)}</ul>
+          </div>
+        )}
+
+        <div class="prose">
+          <Content components={mdxComponents} />
+        </div>
+
+        {d.faqs && d.faqs.length > 0 && (
+          <section class="faqs" aria-labelledby="faqs">
+            <h2 id="faqs">Common questions</h2>
+            {d.faqs.map((f) => (
+              <details>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </section>
+        )}
+
+        <div class="author">
+          <Image src={image('bernardo')} alt="Bernardo Pires" width={96} height={96} />
+          <div>
+            <p class="author__name">Bernardo Pires</p>
+            <p class="muted">Owner of Jax Teller Brick Pavers in Largo. Bernardo has been installing and repairing brick pavers in Pinellas County since {site.since}.</p>
+            {service && <p><a href={`/${service.slug}/`}>Learn about our {service.name.toLowerCase()}</a></p>}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {related.length > 0 && (
+      <section class="section section--concrete">
+        <div class="wrap">
+          <div class="heading"><h2>Keep reading</h2></div>
+          <ul class="related">
+            {related.map((r) => (
+              <li>
+                <a href={`/${r.id}/`}>
+                  <Image src={r.data.hero ?? image('patio-courtyard')} alt="" widths={[400, 640]} sizes="(max-width: 700px) 100vw, 380px" />
+                  <span class="related__cat">{r.data.category}</span>
+                  <h3>{r.data.title}</h3>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+  </article>
+
+  <CtaBand service={service?.name} />
+</Base>
+
+<style>
+  .ph { padding-block: clamp(2rem, 1.5rem + 3vw, 4.5rem); background: var(--concrete); border-bottom: 1px solid var(--line); }
+  .ph__grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+  .ph h1 { font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); max-width: 22ch; }
+  .ph__cat { display: flex; gap: .5rem; margin-bottom: .9rem; }
+  .ph__cat a, .ph__cat span { font-size: var(--step--1); font-weight: 600; padding: .25rem .6rem; background: var(--brand); text-decoration: none; }
+  .ph__cat span { background: #fff; border: 1px solid var(--line); }
+  .ph__meta { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; color: var(--stone); font-size: var(--step--1); margin: 0; }
+  .ph__img { border: 7px solid var(--joint); }
+  .ph__img :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+
+  .post { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); padding-block: var(--space-5); }
+  .post__side { position: sticky; top: 110px; align-self: start; display: grid; gap: 1.5rem; }
+  .toc__title { font-weight: 700; margin-bottom: .5rem; }
+  .toc ol { margin: 0; padding-left: 1.1rem; display: grid; gap: .45rem; font-size: var(--step--1); }
+  .toc a { color: var(--stone); text-decoration: none; }
+  .toc a:hover { color: var(--ink); text-decoration: underline; }
+  .side-cta { background: var(--concrete); padding: 1.25rem; border-top: 4px solid var(--brand); font-size: var(--step--1); }
+  .side-phone { display: block; text-align: center; margin-top: .6rem; font-weight: 650; }
+
+  .post__body { max-width: 70ch; }
+  .summary { background: #fff8e1; border: 1px solid #f3dc8f; padding: 1.25rem 1.4rem; margin-bottom: 2rem; }
+  .summary__title { font-weight: 700; margin-bottom: .4rem; }
+  .summary ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
+
+  .prose { font-size: 1.1rem; line-height: 1.7; }
+  .prose :global(h2) { font-size: var(--step-2); margin: 2.75rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .prose :global(h3) { font-size: var(--step-1); margin: 2rem 0 .6rem; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3rem; margin: 0 0 1.25rem; }
+  .prose :global(li) { margin-bottom: .4rem; }
+  .prose :global(img) { margin: 2rem 0; border: 7px solid var(--joint); }
+  .prose :global(blockquote) { margin: 2rem 0; padding-left: 1.25rem; border-left: 5px solid var(--brand); color: var(--stone); }
+  .prose :global(table) { width: 100%; border-collapse: collapse; margin: 2rem 0; font-size: 1rem; }
+  .prose :global(th), .prose :global(td) { text-align: left; padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
+  .prose :global(thead th) { background: var(--ink); color: #fff; }
+  .prose :global(a) { font-weight: 550; }
+
+  .faqs { margin-top: 3rem; }
+  .faqs details { border-bottom: 1px solid var(--line); padding: 1rem 0; }
+  .faqs summary { cursor: pointer; font-weight: 650; font-size: 1.05rem; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+  .faqs summary::after { content: '+'; font-size: 1.4rem; line-height: 1; }
+  .faqs details[open] summary::after { content: '–'; }
+  .faqs details p { margin: .75rem 0 0; color: var(--stone); }
+
+  .author { display: flex; gap: 1.25rem; align-items: flex-start; margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--ink); }
+  .author :global(img) { width: 96px; height: 96px; object-fit: cover; object-position: top; border-radius: 50%; flex: none; }
+  .author__name { font-weight: 700; margin-bottom: .2rem; }
+  .author p { margin-bottom: .4rem; }
+
+  .related { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .related a { text-decoration: none; display: block; }
+  .related :global(img) { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-bottom: 4px solid var(--joint); }
+  .related__cat { display: block; margin-top: .9rem; font-size: var(--step--1); color: var(--brand-ink); font-weight: 600; }
+  .related h3 { margin-top: .3rem; }
+  .related a:hover h3 { text-decoration: underline; text-decoration-color: var(--brand); }
+
+  @media (max-width: 960px) {
+    .ph__grid, .post { grid-template-columns: 1fr; }
+    .post__side { position: static; order: 2; }
+    .related { grid-template-columns: 1fr; }
+  }
+</style>

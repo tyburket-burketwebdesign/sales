@@ -1,0 +1,17 @@
+---
+// <EstimateCTA />  or  <EstimateCTA title="Sunken pavers?" text="We can reset them without rebuilding the patio." />
+import { site } from '../../data/site';
+interface Props { title?: string; text?: string; }
+const { title = 'Want a price for your project?', text = 'Get a free estimate from Jax Teller Brick Pavers. Licensed, insured and based in Largo.' } = Astro.props;
+---
+<aside class="ecta">
+  <div><p class="ecta__title">{title}</p><p class="ecta__text">{text}</p></div>
+  <div class="ecta__actions"><a class="btn btn--primary" href="/contact/">Get a free estimate</a><a href={site.phoneHref}>or call {site.phone}</a></div>
+</aside>
+<style>
+  .ecta { margin: 2.5rem 0; padding: 1.5rem; background: var(--ink); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; }
+  .ecta__title { font-weight: 700; font-variation-settings: 'wdth' 112; font-size: var(--step-1); margin: 0 0 .25rem; }
+  .ecta__text { margin: 0; color: #c9ccd0; }
+  .ecta__actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .ecta a:not(.btn) { color: #fff; }
+</style>

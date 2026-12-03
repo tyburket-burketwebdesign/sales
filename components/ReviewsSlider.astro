@@ -1,0 +1,57 @@
+---
+// Reviews slider from Local Marketing Manager. Markup and script kept exactly as provided.
+// Use once per page (it relies on fixed element ids).
+---
+<div class="widget">
+<div id="reviewsWidgetContainer">
+  <iframe
+    id="reviewsWidget"
+    style="width: 100%; border: none; min-height: 300px;"
+    title="Reviews Widget">
+  </iframe>
+</div>
+
+<script is:inline>
+                (function() {
+                  function getPageSizeForWidth(width) {
+                    if (width < 450) return 1;
+                    if (width < 675) return 2;
+                    if (width < 918) return 3;
+                    if (width < 1144) return 4;
+                    return 5;
+                 }
+
+                  function setIframeSrc() {
+                    const iframe = document.getElementById("reviewsWidget");
+                    const container = document.getElementById("reviewsWidgetContainer");
+                    if (!iframe || !container) {
+                      setTimeout(setIframeSrc, 50);
+                      return;
+                    }
+                    const width = container.offsetWidth;
+                    if (width === 0) {
+                      setTimeout(setIframeSrc, 50);
+                      return;
+                    }
+                    const pageSize = getPageSizeForWidth(width);
+                    const expectedSrc = "https://www.localmarketingmanager.com/api/reviews/jax-teller-brick-pavers-1-review-widget?pageSize=" + pageSize;
+                    if (iframe.src !== expectedSrc) {
+                      iframe.src = expectedSrc;
+                    }
+                  }
+                  function init() {
+                    setIframeSrc();
+
+                    setTimeout(setIframeSrc, 50);
+
+                    window.addEventListener("resize", setIframeSrc);
+                  }
+
+                  if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', init);
+                  } else {
+                    init();
+                  }
+                })();
+             </script>
+</div>

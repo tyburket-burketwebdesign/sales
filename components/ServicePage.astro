@@ -1,0 +1,119 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+import Swatches from './Swatches.astro';
+import ServiceTiles from './ServiceTiles.astro';
+import ReviewsSlider from './ReviewsSlider.astro';
+import AreasList from './AreasList.astro';
+import CtaBand from './CtaBand.astro';
+import { site, cities, type Service } from '../data/site';
+
+interface Props { service: Service; }
+const { service } = Astro.props;
+const url = `${site.url}/${service.slug}/`;
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: `${service.name} in Largo, FL`,
+    serviceType: service.name,
+    description: service.tagline,
+    url,
+    provider: { '@type': 'GeneralContractor', name: site.name, telephone: '+14079078308', url: site.url },
+    areaServed: cities.map((c) => ({ '@type': 'City', name: `${c.name}, FL` })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Services', item: `${site.url}/services/` },
+      { '@type': 'ListItem', position: 3, name: service.name, item: url },
+    ],
+  },
+];
+---
+<Base
+  title={`${service.name} in Largo, FL | Jax Teller Brick Pavers`}
+  description={`${service.tagline} Serving Largo, Clearwater, St. Petersburg and Pinellas County. Licensed and insured. Free estimates.`}
+  schema={schema}
+>
+  <PageHero
+    title={`${service.name} in Largo and Pinellas County`}
+    lede={service.tagline}
+    img={service.image}
+    imgAlt={`${service.name} by Jax Teller Brick Pavers`}
+    crumbs={[{ href: '/services/', label: 'Services' }, { href: `/${service.slug}/`, label: service.name }]}
+  />
+
+  <section class="section">
+    <div class="wrap svc">
+      <div class="svc__body measure">
+        <h2>About our {service.name.toLowerCase()}</h2>
+        {service.body.map((p) => <p>{p}</p>)}
+      </div>
+      <aside class="svc__aside">
+        <h3>What's included</h3>
+        <ul class="ticks">{service.includes.map((i) => <li>{i}</li>)}</ul>
+        <a class="btn btn--primary btn--block" href="#estimate">Get a free estimate</a>
+        <p class="small muted aside-note">Or call or text <a href={site.phoneHref}>{site.phone}</a></p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap why">
+      <div class="heading"><h2>Why choose us</h2><p>Discover why we're the right choice, and let the finished work speak for itself.</p></div>
+      <dl class="why__list">
+        <div><dt>Experienced crew</dt><dd>Years of hands-on paver work, delivered with skill and care.</dd></div>
+        <div><dt>Trusted company</dt><dd>A dependable local business committed to doing what we say we'll do.</dd></div>
+        <div><dt>Outstanding support</dt><dd>Clear answers and quick responses from the first call to the final walkthrough.</dd></div>
+        <div><dt>Licensed and insured</dt><dd>Peace of mind with proper licensing and insurance coverage on every job.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading"><h2>Popular paver colors</h2><p>Transform your outdoor space with durable, stylish brick pavers. We bring physical samples to your estimate.</p></div>
+      <Swatches />
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap">
+      <div class="heading heading--center"><h2>What our clients say</h2></div>
+      <ReviewsSlider />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading"><h2>{service.name} near you</h2><p>We provide {service.name.toLowerCase()} throughout Pinellas County.</p></div>
+      <AreasList />
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap">
+      <div class="heading"><h2>Other services</h2></div>
+      <ServiceTiles exclude={service.slug} />
+    </div>
+  </section>
+
+  <CtaBand heading={`Get a free ${service.name.toLowerCase()} estimate`} service={service.name} />
+</Base>
+
+<style>
+  .svc { display: grid; grid-template-columns: 1fr 340px; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .svc__body p { font-size: 1.1rem; }
+  .svc__aside { background: var(--concrete); padding: 1.75rem; border-top: 4px solid var(--brand); position: sticky; top: 110px; }
+  .aside-note { margin: .75rem 0 0; text-align: center; }
+  .why__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin: 0; }
+  .why__list div { border-top: 2px solid var(--ink); padding-top: 1rem; }
+  .why__list dt { font-weight: 700; font-variation-settings: 'wdth' 110; margin-bottom: .4rem; }
+  .why__list dd { margin: 0; color: var(--stone); }
+  @media (max-width: 900px) { .svc { grid-template-columns: 1fr; } .svc__aside { position: static; } .why__list { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .why__list { grid-template-columns: 1fr; } }
+</style>

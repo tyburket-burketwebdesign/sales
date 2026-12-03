@@ -1,0 +1,112 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import ServiceTiles from '../../components/ServiceTiles.astro';
+import ReviewsSlider from '../../components/ReviewsSlider.astro';
+import AreasList from '../../components/AreasList.astro';
+import PostCard from '../../components/PostCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { cities, site, services, type City } from '../../data/site';
+
+export function getStaticPaths() {
+  return cities.map((city) => ({ params: { city: city.slug }, props: { city } }));
+}
+const { city } = Astro.props as { city: City };
+const url = `${site.url}/service-areas/${city.slug}/`;
+const posts = (await getCollection('blog', ({ data }) => !data.draft && data.city === city.name)).slice(0, 3);
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: `Brick paver installation and repair in ${city.name}, FL`,
+    serviceType: 'Brick paver installation',
+    url,
+    provider: { '@type': 'GeneralContractor', name: site.name, telephone: '+14079078308', url: site.url },
+    areaServed: { '@type': 'City', name: `${city.name}, FL` },
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: `Paver services in ${city.name}`,
+      itemListElement: services.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name } })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Service areas', item: `${site.url}/service-areas/` },
+      { '@type': 'ListItem', position: 3, name: `${city.name}, FL`, item: url },
+    ],
+  },
+];
+const heroImg = { 'largo-fl': 'hero-front-entry-driveway', 'clearwater-fl': 'pool-deck-two-tone', 'st-petersburg-fl': 'walkway-front-entry', 'seminole-fl': 'pool-deck-travertine', 'dunedin-fl': 'walkway-curved-red', 'palm-harbor-fl': 'patio-fire-pit-seating', 'pinellas-park-fl': 'driveway-light-pavers' }[city.slug] ?? 'patio-courtyard';
+---
+<Base
+  title={`Brick Pavers in ${city.name}, FL | Driveways, Pool Decks and Patios`}
+  description={`Paver driveways, pool decks, patios, walkways, repairs and sealing in ${city.name}, FL from Jax Teller Brick Pavers in Largo. Licensed and insured. Free estimates.`}
+  schema={schema}
+>
+  <PageHero
+    title={`Brick pavers in ${city.name}, FL`}
+    lede={city.intro}
+    img={heroImg}
+    imgAlt={`Brick paver project in ${city.name}, Florida`}
+    crumbs={[{ href: '/service-areas/', label: 'Service areas' }, { href: url, label: city.name }]}
+  />
+
+  <section class="section">
+    <div class="wrap local">
+      <div class="measure">
+        <h2>Paver work in {city.name}</h2>
+        <ul class="ticks">{city.notes.map((n) => <li>{n}</li>)}</ul>
+        <p>Every job starts with a free on-site estimate. We look at the area, talk through colors and patterns with physical samples, and give you a clear written price.</p>
+      </div>
+      <aside class="nap">
+        <h3>Contact</h3>
+        <p><strong>{site.name}</strong><br />{site.address.street}<br />{site.address.city}, {site.address.state} {site.address.zip}</p>
+        <p><a href={site.phoneHref}>{site.phone}</a></p>
+        <a class="btn btn--primary btn--block" href="#estimate">Get a free estimate</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap">
+      <div class="heading"><h2>Our services in {city.name}</h2></div>
+      <ServiceTiles />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading heading--center"><h2>What our clients say</h2></div>
+      <ReviewsSlider />
+    </div>
+  </section>
+
+  {posts.length > 0 && (
+    <section class="section section--concrete">
+      <div class="wrap">
+        <div class="heading"><h2>Guides for {city.name} homeowners</h2></div>
+        <ul class="posts">{posts.map((p) => <PostCard post={p} />)}</ul>
+      </div>
+    </section>
+  )}
+
+  <section class="section section--tight">
+    <div class="wrap">
+      <h2>Other areas we serve</h2>
+      <AreasList exclude={city.slug} />
+    </div>
+  </section>
+
+  <CtaBand heading={`Get a free estimate in ${city.name}`} city={city.name} />
+</Base>
+<style>
+  .local { display: grid; grid-template-columns: 1fr 320px; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .nap { background: var(--concrete); padding: 1.5rem; border-top: 4px solid var(--brand); }
+  .posts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  @media (max-width: 900px) { .local { grid-template-columns: 1fr; } .posts { grid-template-columns: 1fr; } }
+</style>

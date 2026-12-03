@@ -1,0 +1,82 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import ReviewsSlider from '../components/ReviewsSlider.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { image } from '../data/images';
+import { site } from '../data/site';
+
+const timeline = [
+  ['2018', 'Business start', 'We started our brick paving services with a commitment to quality craftsmanship and client satisfaction.'],
+  ['2020', 'First major project', 'We completed our first large-scale project, which set the standard for the work that followed.'],
+  ['2021', 'Expansion', 'We expanded our team and services, adding advanced techniques and materials to better serve a growing list of clients.'],
+  ['2022', 'Industry recognition', 'Our work earned recognition for service and innovation, building our reputation in brick paving.'],
+  ['2023', 'Going digital', 'We started building our brand online and on social media.'],
+  ['2024', 'Website and blog launch', 'We launched our website with a blog of news, tips and industry insights for homeowners.'],
+  ['2025', 'Growth', 'Targeted advertising expanded our reach and brought us new clients across Pinellas County.'],
+];
+---
+<Base title="About Us | Jax Teller Brick Pavers in Largo, FL" description={`Jax Teller Brick Pavers is a licensed and insured brick paving company in Largo, FL, serving Pinellas County since ${site.since}.`}>
+  <PageHero title="We craft beauty into every pathway" lede={`Where quality craftsmanship and reliable service meet. We've been a licensed and insured brick paving company in Largo since ${site.since}, holding every project to a high standard.`} img="bernardo" imgAlt="Bernardo Pires, owner of Jax Teller Brick Pavers, on a finished paver driveway" crumbs={[{ href: '/about-us/', label: 'About us' }]} />
+
+  <section class="section">
+    <div class="wrap pillars">
+      <div><h2>Mission</h2><p>To improve the beauty and function of your property with expert brick paving. We provide top-quality service, make sure every client gets personal attention, and finish the job right.</p></div>
+      <div><h2>What we offer</h2><p>Brick paving for driveways, pool decks, backyard patios and walkways, plus sealing and repairs. We use quality materials and proven techniques on every project.</p></div>
+      <div><h2>Expertise</h2><p>Years of hands-on experience with projects of every size, from small repairs to large installations. Refined techniques mean consistent results and satisfied clients.</p></div>
+      <div><h2>Values</h2><p>Integrity, quality and putting the client first guide everything we do. We're transparent about pricing and dedicated to work that meets or beats expectations.</p></div>
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap history">
+      <div>
+        <div class="heading"><h2>Our history</h2><p>How we got here, from our first job to today.</p></div>
+        <div class="history__img"><Image src={image('job-side-yard-patio-2')} alt="Paver patio installed by Jax Teller Brick Pavers" widths={[400, 640]} sizes="(max-width: 900px) 100vw, 400px" /></div>
+      </div>
+      <ol class="timeline">
+        {timeline.map(([year, title, text]) => (
+          <li><span class="year">{year}</span><div><h3>{title}</h3><p>{text}</p></div></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap choose">
+      <div class="heading"><h2>Why choose us</h2><p>We're proud to deliver brick paving built on experience, quality and reliability, from start to finish.</p></div>
+      <ul class="ticks cols">
+        <li>Quality materials</li><li>Comprehensive services</li>
+        <li>Projects finished on time</li><li>Reliable and dependable</li>
+        <li>Custom designs</li><li>Competitive pricing</li>
+        <li>Careful craftsmanship</li><li>Sustainable practices</li>
+        <li>Client-first approach</li><li>Attention to detail</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap"><div class="heading heading--center"><h2>What our clients say</h2></div><ReviewsSlider /></div>
+  </section>
+
+  <CtaBand />
+</Base>
+<style>
+  .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+  .pillars div { border-top: 4px solid var(--brand); padding-top: 1.1rem; }
+  .pillars h2 { font-size: var(--step-1); }
+  .pillars p { color: var(--stone); }
+  .history { display: grid; grid-template-columns: 400px 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .history__img { border: 7px solid var(--joint); }
+  .history__img :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { display: grid; grid-template-columns: 90px 1fr; gap: 1.25rem; padding: 1.25rem 0; border-bottom: 1px solid var(--joint); }
+  .timeline li:first-child { padding-top: 0; }
+  .year { font-weight: 750; font-variation-settings: 'wdth' 120; font-size: var(--step-2); line-height: 1; }
+  .timeline h3 { margin-bottom: .3rem; }
+  .timeline p { margin: 0; color: var(--stone); }
+  .cols { grid-template-columns: 1fr 1fr; max-width: 640px; }
+  @media (max-width: 960px) { .pillars { grid-template-columns: 1fr 1fr; } .history { grid-template-columns: 1fr; } .history__img { max-width: 420px; } }
+  @media (max-width: 560px) { .pillars, .cols { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,101 @@
+---
+import { services, cities } from '../data/site';
+interface Props { service?: string; city?: string; id?: string; }
+const { service, city, id = 'estimate' } = Astro.props;
+---
+<form class="estimate" action="/api/lead" method="post" data-lead-form id={id} novalidate={false}>
+  <input type="hidden" name="form_name" value="estimate_form" />
+  <div class="hp" aria-hidden="true">
+    <label>Leave this empty <input type="text" name="company_website" tabindex="-1" autocomplete="off" /></label>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label for={`${id}-first`}>First name</label>
+      <input id={`${id}-first`} name="first_name" autocomplete="given-name" required />
+    </div>
+    <div class="field">
+      <label for={`${id}-last`}>Last name</label>
+      <input id={`${id}-last`} name="last_name" autocomplete="family-name" />
+    </div>
+    <div class="field">
+      <label for={`${id}-phone`}>Phone</label>
+      <input id={`${id}-phone`} name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
+    </div>
+    <div class="field">
+      <label for={`${id}-email`}>Email</label>
+      <input id={`${id}-email`} name="email" type="email" autocomplete="email" required />
+    </div>
+    <div class="field span-2">
+      <label for={`${id}-address`}>Project address</label>
+      <input id={`${id}-address`} name="address" autocomplete="street-address" placeholder="Street address" />
+    </div>
+    <div class="field">
+      <label for={`${id}-city`}>City</label>
+      <select id={`${id}-city`} name="city" required>
+        <option value="">Choose a city</option>
+        {cities.map((c) => <option selected={city === c.name}>{c.name}</option>)}
+        <option>Other Pinellas County city</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for={`${id}-service`}>Service</label>
+      <select id={`${id}-service`} name="service" required>
+        <option value="">Choose a service</option>
+        {services.map((s) => <option selected={service === s.name}>{s.name}</option>)}
+        <option>Not sure yet</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for={`${id}-size`}>Approximate size</label>
+      <select id={`${id}-size`} name="project_size">
+        <option value="">Not sure</option>
+        <option>Small repair or touch-up</option>
+        <option>Under 300 sq ft</option>
+        <option>300 to 600 sq ft</option>
+        <option>600 to 1,000 sq ft</option>
+        <option>Over 1,000 sq ft</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for={`${id}-timeline`}>When do you want it done?</label>
+      <select id={`${id}-timeline`} name="timeline">
+        <option value="">Flexible</option>
+        <option>As soon as possible</option>
+        <option>Within 1 to 3 months</option>
+        <option>3 months or more</option>
+        <option>Just getting prices</option>
+      </select>
+    </div>
+    <div class="field span-2">
+      <label for={`${id}-message`}>Tell us about the project</label>
+      <textarea id={`${id}-message`} name="message" placeholder="What you want done, colors you like, problems you're seeing..."></textarea>
+    </div>
+    <div class="field span-2 upload">
+      <label for={`${id}-photos`}>Photos of the area (optional)</label>
+      <input id={`${id}-photos`} type="file" accept="image/*" multiple data-upload />
+      <span class="hint">Up to 5 photos, 10 MB each. Photos help us give you a closer estimate.</span>
+      <span class="hint files" data-file-list></span>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn--primary btn--block">Request my free estimate</button>
+  <p class="status" data-status role="status" aria-live="polite"></p>
+  <p class="small muted fine">We'll call or text you within one business day. No spam, ever.</p>
+</form>
+
+<script>
+  import '../scripts/lead-form';
+</script>
+
+<style>
+  .estimate { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--brand); padding: clamp(1.25rem, 3vw, 2rem); border-radius: var(--radius); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+  .span-2 { grid-column: span 2; }
+  .upload input[type='file'] { padding: .6rem; background: var(--concrete); border-style: dashed; }
+  .files { color: var(--ink); }
+  .status { min-height: 1.5em; margin: .75rem 0 0; font-weight: 600; }
+  .status[data-error='true'] { color: #a4161a; }
+  .fine { margin: .25rem 0 0; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
+</style>

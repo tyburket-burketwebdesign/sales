@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import EstimateForm from '../components/EstimateForm.astro';
+import { site } from '../data/site';
+---
+<Base title="Contact Us | Free Paver Estimate in Largo, FL | Jax Teller Brick Pavers" description={`Request a free brick paver estimate. Call ${site.phone} or send your project details and photos. Serving Largo and Pinellas County.`}>
+  <PageHero title="Get your free estimate" lede="Reach out for brick paving and personal support. We're here to help you transform your outdoor space." crumbs={[{ href: '/contact/', label: 'Contact' }]} cta={false} />
+  <section class="section">
+    <div class="wrap contact" id="estimate">
+      <div>
+        <h2>Tell us about your project</h2>
+        <p class="muted">Fill out the form and we'll get back to you within one business day with next steps for your estimate.</p>
+        <EstimateForm id="contact-estimate" />
+      </div>
+      <aside class="info">
+        <h2>Get in touch</h2>
+        <dl>
+          <dt>Call or text</dt><dd><a href={site.phoneHref}>{site.phone}</a></dd>
+          <dt>Email</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd>
+          <dt>Office</dt><dd><a href={site.mapsUrl} rel="noopener">{site.address.street}<br />{site.address.city}, {site.address.state} {site.address.zip}</a></dd>
+          <dt>Hours</dt><dd>{site.hours.map((h) => <>{h.days}: {h.time}<br /></>)}</dd>
+        </dl>
+        <p class="offer"><strong>{site.offer}.</strong> Mention it when you request your estimate.</p>
+        <div class="map">
+          <iframe title="Map to Jax Teller Brick Pavers" src="https://maps.google.com/maps?q=Jax%20Teller%20Brick%20Pavers%2C%20616%209th%20St%20NW%2C%20Largo%2C%20FL%2033770&z=13&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+<style>
+  .contact { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+  .info { position: sticky; top: 110px; }
+  .info dl { display: grid; grid-template-columns: 110px 1fr; gap: .9rem 1rem; margin: 0 0 1.5rem; }
+  .info dt { font-weight: 650; }
+  .info dd { margin: 0; }
+  .offer { background: #fff8e1; border-left: 5px solid var(--brand); padding: .9rem 1rem; }
+  .map { border: 7px solid var(--joint); }
+  .map iframe { width: 100%; height: 300px; border: 0; }
+  @media (max-width: 900px) { .contact { grid-template-columns: 1fr; } .info { position: static; } }
+</style>

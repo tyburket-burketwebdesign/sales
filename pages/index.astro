@@ -1,0 +1,172 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PaverMosaic from '../components/PaverMosaic.astro';
+import ServiceTiles from '../components/ServiceTiles.astro';
+import Swatches from '../components/Swatches.astro';
+import ReviewsSlider from '../components/ReviewsSlider.astro';
+import ImageGallery from '../components/ImageGallery.astro';
+import LocalPosts from '../components/LocalPosts.astro';
+import AreasList from '../components/AreasList.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { site } from '../data/site';
+import { image } from '../data/images';
+
+const tiles = [
+  { name: 'hero-front-entry-driveway', alt: 'Paver driveway and front entry at a Florida home' },
+  { name: 'pool-deck-travertine', alt: 'Travertine paver pool deck' },
+  { name: 'patio-fire-pit-seating', alt: 'Paver patio with fire pit and seating wall' },
+  { name: 'walkway-curved-red', alt: 'Curved red brick paver walkway' },
+  { name: 'driveway-light-pavers', alt: 'Light gray paver driveway' },
+  { name: 'patio-courtyard', alt: 'Backyard paver patio' },
+  { name: 'pool-deck-two-tone', alt: 'Two-tone paver pool deck' },
+];
+---
+<Base
+  title="Brick Paver Contractor in Largo, FL | Jax Teller Brick Pavers"
+  description="Paver driveways, pool decks, patios, walkways, repairs and sealing in Largo, Clearwater, St. Petersburg and Pinellas County. Licensed and insured. Free estimates."
+>
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <p class="hero__place">Brick paver contractor in Largo, Florida</p>
+        <h1>Driveways, pool decks and patios, built to last in Florida.</h1>
+        <p class="lede">We design, install, repair and seal brick pavers for homes across Largo and Pinellas County. Licensed and insured, with free estimates.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#estimate">Get a free estimate</a>
+          <a class="btn btn--ghost" href={site.phoneHref}>Call {site.phone}</a>
+        </div>
+        <dl class="facts">
+          <div><dt>{site.rating.value} on Google</dt><dd>{site.rating.count} reviews</dd></div>
+          <div><dt>Since {site.since}</dt><dd>Based in Largo</dd></div>
+          <div><dt>7 cities</dt><dd>Across Pinellas County</dd></div>
+        </dl>
+      </div>
+      <PaverMosaic tiles={tiles} eager />
+    </div>
+  </section>
+
+  <section class="offer">
+    <div class="wrap offer__inner">
+      <p><strong>Up to 10% off new brick paver installations.</strong> A limited-time offer on new driveways, patios, pool decks and walkways.</p>
+      <a class="btn btn--primary" href="/contact/">Claim the discount</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading">
+        <h2>What we do</h2>
+        <p>Brick paver installation and care for every part of your property, from the street to the pool.</p>
+      </div>
+      <ServiceTiles />
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap who">
+      <div class="who__img">
+        <Image src={image('job-after')} alt="Finished paver walkway by Jax Teller Brick Pavers" widths={[400, 640]} sizes="(max-width: 900px) 100vw, 420px" />
+      </div>
+      <div>
+        <div class="heading"><h2>Who we are</h2></div>
+        <p class="lede">Welcome to Jax Teller Brick Pavers. We've been building brick paver projects in Largo since {site.since}, and we're a licensed and insured team committed to making outdoor spaces better.</p>
+        <p>Owner Bernardo Pires is involved in every job, from the first estimate to the final walkthrough. Our clients mention the same things again and again: clear communication, a clean job site, fair pricing and work that's finished on time.</p>
+        <ul class="ticks two-col">
+          <li>Quality materials</li>
+          <li>Expert installation</li>
+          <li>Custom designs</li>
+          <li>Adds value to your home</li>
+          <li>Built for Florida weather</li>
+          <li>Free consultation</li>
+        </ul>
+        <a class="btn btn--ghost" href="/about-us/">More about us</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading heading--center">
+        <h2>What our clients say</h2>
+        <p>Reviews from homeowners on Google.</p>
+      </div>
+      <ReviewsSlider />
+    </div>
+  </section>
+
+  <section class="section section--concrete">
+    <div class="wrap">
+      <div class="heading">
+        <h2>Paver colors</h2>
+        <p>A few of the colors we install most. We bring physical samples to your estimate so you can see them in your own light.</p>
+      </div>
+      <Swatches />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading">
+        <h2>Recent work</h2>
+        <p>Photos from our Google Business Profile.</p>
+      </div>
+      <ImageGallery />
+      <p><a class="btn btn--ghost" href="/projects/">See more projects</a></p>
+    </div>
+  </section>
+
+  <section class="section section--concrete section--tight">
+    <div class="wrap areas-block">
+      <div>
+        <h2>Where we work</h2>
+        <p class="muted">Based in Largo and serving homeowners across Pinellas County.</p>
+      </div>
+      <AreasList />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="heading">
+        <h2>Latest updates</h2>
+        <p>News, offers and finished jobs from our Google Business Profile.</p>
+      </div>
+      <LocalPosts />
+    </div>
+  </section>
+
+  <CtaBand />
+</Base>
+
+<style>
+  .hero { padding-block: clamp(2.5rem, 2rem + 3vw, 5rem) clamp(3rem, 2rem + 4vw, 6rem); background: var(--white); }
+  .hero__grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .hero__place { font-weight: 600; color: var(--brand-ink); margin-bottom: 1rem; }
+  .hero h1 { font-size: clamp(2.3rem, 1.5rem + 2.6vw, 3.6rem); max-width: 17ch; }
+  .hero__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.75rem 0 2.25rem; }
+  .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 2.25rem; margin: 0; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .facts dt { font-weight: 700; font-variation-settings: 'wdth' 112; font-size: var(--step-1); }
+  .facts dd { margin: 0; color: var(--stone); font-size: var(--step--1); }
+
+  .offer { background: var(--brand); }
+  .offer__inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1.25rem; flex-wrap: wrap; }
+  .offer p { margin: 0; }
+  .offer .btn { background: var(--ink); color: #fff; }
+  .offer .btn:hover { background: #000; }
+
+  .who { display: grid; grid-template-columns: 420px 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .who__img { border: 7px solid var(--joint); }
+  .who__img :global(img) { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+  .two-col { grid-template-columns: 1fr 1fr; }
+
+  .areas-block { display: grid; grid-template-columns: .8fr 1.2fr; gap: 2rem; align-items: center; }
+  .areas-block h2 { margin-bottom: .4rem; }
+  .areas-block p { margin: 0; }
+
+  @media (max-width: 960px) {
+    .hero__grid, .who, .areas-block { grid-template-columns: 1fr; }
+    .who__img { max-width: 420px; }
+  }
+  @media (max-width: 520px) { .facts { grid-template-columns: 1fr 1fr; gap: 1.25rem; } .two-col { grid-template-columns: 1fr; } }
+</style>

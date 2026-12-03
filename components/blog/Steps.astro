@@ -1,0 +1,13 @@
+---
+// <Steps items={[["Title", "What happens"], ["Title", "What happens"]]} />  (for real sequences only)
+interface Props { items: [string, string][]; }
+const { items } = Astro.props;
+---
+<ol class="steps">{items.map(([t, d]) => <li><strong>{t}</strong><span>{d}</span></li>)}</ol>
+<style>
+  .steps { list-style: none; counter-reset: s; padding: 0; margin: 2rem 0; display: grid; gap: 1rem; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 2.5rem 1fr; column-gap: 1rem; }
+  .steps li::before { content: counter(s); grid-row: span 2; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; background: var(--brand); font-weight: 700; }
+  .steps strong { font-variation-settings: 'wdth' 110; }
+  .steps span { color: var(--stone); }
+</style>

@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import ServiceTiles from '../components/ServiceTiles.astro';
+import { site } from '../data/site';
+---
+<Base title="Page not found | Jax Teller Brick Pavers" description="This page could not be found." noindex>
+  <section class="section">
+    <div class="wrap measure">
+      <h1>We couldn't find that page.</h1>
+      <p class="lede">It may have moved when we rebuilt the site. Try one of our services below, or call <a href={site.phoneHref}>{site.phone}</a>.</p>
+      <p><a class="btn btn--primary" href="/">Go to the home page</a></p>
+    </div>
+  </section>
+  <section class="section section--concrete"><div class="wrap"><ServiceTiles /></div></section>
+</Base>

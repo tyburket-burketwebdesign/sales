@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+interface Props { title: string; description: string; path: string; }
+const { title, description, path } = Astro.props;
+---
+<Base title={`${title} | Jax Teller Brick Pavers`} description={description}>
+  <PageHero title={title} crumbs={[{ href: path, label: title }]} cta={false} />
+  <section class="section"><div class="wrap legal measure"><slot /></div></section>
+</Base>
+<style>
+  .legal :global(h2) { font-size: var(--step-2); margin-top: 2.5rem; }
+  .legal :global(ul) { padding-left: 1.25rem; }
+</style>

@@ -1,0 +1,41 @@
+---
+import { services } from '../data/site';
+---
+<form class="quick" action="/api/lead" method="post" data-lead-form>
+  <input type="hidden" name="form_name" value="footer_quick_form" />
+  <div class="hp" aria-hidden="true">
+    <label>Leave this empty <input type="text" name="company_website" tabindex="-1" autocomplete="off" /></label>
+  </div>
+  <div class="row">
+    <div class="field"><label for="q-first">First name</label><input id="q-first" name="first_name" autocomplete="given-name" required /></div>
+    <div class="field"><label for="q-last">Last name</label><input id="q-last" name="last_name" autocomplete="family-name" /></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="q-email">Email</label><input id="q-email" name="email" type="email" autocomplete="email" required /></div>
+    <div class="field"><label for="q-phone">Phone</label><input id="q-phone" name="phone" type="tel" autocomplete="tel" required /></div>
+  </div>
+  <div class="field">
+    <label for="q-service">Service</label>
+    <select id="q-service" name="service">
+      <option value="">Choose a service</option>
+      {services.map((s) => <option>{s.name}</option>)}
+      <option>Not sure yet</option>
+    </select>
+  </div>
+  <div class="field"><label for="q-msg">Project details</label><textarea id="q-msg" name="message" rows="3"></textarea></div>
+  <button type="submit" class="btn btn--primary btn--block">Request an estimate</button>
+  <p class="status" data-status role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  import '../scripts/lead-form';
+</script>
+
+<style>
+  .quick { display: grid; gap: .8rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .quick textarea { min-height: 90px; }
+  .quick label { color: #e6e7e8; }
+  .status { min-height: 1.2em; margin: 0; font-weight: 600; color: var(--brand); }
+  .status[data-error='true'] { color: #ffb4a8; }
+</style>

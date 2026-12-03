@@ -1,0 +1,28 @@
+---
+import { site } from '../data/site';
+import EstimateForm from './EstimateForm.astro';
+interface Props { heading?: string; text?: string; service?: string; city?: string; }
+const { heading = 'Get a free estimate', text = "Send a few details and photos if you have them. Bernardo will call or text you within one business day to set up a visit.", service, city } = Astro.props;
+---
+<section class="section ctab" id="estimate">
+  <div class="wrap ctab__grid">
+    <div class="ctab__text">
+      <h2>{heading}</h2>
+      <p class="lede">{text}</p>
+      <ul class="ticks">
+        <li>Free, no-pressure estimates</li>
+        <li>Licensed and insured</li>
+        <li>{site.offer}</li>
+        <li>Serving Largo and Pinellas County since {site.since}</li>
+      </ul>
+      <p>Prefer to talk? Call or text <a href={site.phoneHref}><strong>{site.phone}</strong></a>.</p>
+    </div>
+    <EstimateForm service={service} city={city} />
+  </div>
+</section>
+<style>
+  .ctab { background: var(--concrete); border-top: 1px solid var(--line); }
+  .ctab__grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(1.5rem, 5vw, 4.5rem); align-items: start; }
+  .ctab__text { position: sticky; top: 110px; }
+  @media (max-width: 900px) { .ctab__grid { grid-template-columns: 1fr; } .ctab__text { position: static; } }
+</style>

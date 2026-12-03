@@ -1,0 +1,25 @@
+---
+// <BeforeAfter before={beforeImg} after={afterImg} caption="Sunken patio reset in Seminole" />
+// Import the images at the top of the post:  import beforeImg from '../../assets/blog/my-before.jpg';
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Props { before: ImageMetadata; after: ImageMetadata; caption?: string; beforeAlt?: string; afterAlt?: string; }
+const { before, after, caption, beforeAlt = 'Before', afterAlt = 'After' } = Astro.props;
+---
+<figure class="ba">
+  <div class="ba__pair">
+    <div><Image src={before} alt={beforeAlt} widths={[400, 700]} sizes="(max-width: 700px) 100vw, 360px" /><span>Before</span></div>
+    <div><Image src={after} alt={afterAlt} widths={[400, 700]} sizes="(max-width: 700px) 100vw, 360px" /><span>After</span></div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<style>
+  .ba { margin: 2rem 0; }
+  .ba__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; background: var(--joint); padding: 7px; }
+  .ba__pair div { position: relative; }
+  .ba__pair :global(img) { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+  .ba__pair span { position: absolute; left: .6rem; top: .6rem; background: var(--ink); color: #fff; font-size: .8rem; font-weight: 600; padding: .2rem .55rem; }
+  .ba__pair div:last-child span { background: var(--brand); color: var(--ink); }
+  figcaption { font-size: var(--step--1); color: var(--stone); margin-top: .6rem; }
+  @media (max-width: 520px) { .ba__pair { grid-template-columns: 1fr; } }
+</style>
