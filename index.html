@@ -161,7 +161,7 @@ tr.done{opacity:.45}
 .scriptpick{display:flex;gap:6px;margin:4px 0 6px;flex-wrap:wrap}
 .scriptpick button{font-size:12px;padding:6px 12px;background:var(--chip);color:var(--muted);font-weight:600}
 .scriptpick button.on{background:var(--blue);color:#fff}
-.outstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 22px;border-top:1px solid var(--line);background:var(--card)}
+.outstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 22px;border-top:1px solid var(--line);background:var(--card)}
 .outstrip button{padding:9px 4px;font-size:12px;position:relative}
 #bignum{font-size:34px;font-weight:800;color:var(--blue);text-decoration:none;display:inline-block}
 [data-dark] #bignum{color:var(--teal)}
@@ -201,6 +201,9 @@ h3.sec{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--m
 .outs button kbd{position:absolute;top:4px;right:7px;font-size:9.5px;opacity:.55;font-family:inherit}
 .o-na{background:var(--chip);color:var(--text)}
 .o-cb{background:var(--amber-bg);color:#d97706}
+.o-warm{background:#fff1e6;color:#ea580c;font-weight:800}
+[data-dark] .o-warm{background:#3a1f0b;color:#fb923c}
+.t-warm{background:#fff1e6;color:#ea580c}
 .o-no{background:var(--red-bg);color:var(--red)}
 .o-dnc{background:#3b0d0d;color:#ffb4b4}
 .o-meet{background:var(--green-bg);color:var(--green)}
@@ -1091,7 +1094,7 @@ table th{font-size:11px;letter-spacing:.4px}
           <div class="row" style="align-items:flex-end">
             <div><div class="an-h">Call sheet</div><div class="an-sub" id="cs-count" style="margin:0"></div></div>
             <div style="flex:1"></div>
-            <div><label>Outcome</label><select id="cs-out" onchange="csLoad(true)"><option value="">All outcomes</option><option value="no_answer">No answer</option><option value="voicemail">Voicemail</option><option value="gatekeeper">Gatekeeper</option><option value="callback">Callback</option><option value="not_interested">Not interested</option><option value="meeting">Meeting</option><option value="closed">Closed</option><option value="dnc">Do not call</option></select></div>
+            <div><label>Outcome</label><select id="cs-out" onchange="csLoad(true)"><option value="">All outcomes</option><option value="no_answer">No answer</option><option value="voicemail">Voicemail</option><option value="gatekeeper">Gatekeeper</option><option value="callback">Callback</option><option value="warm">Warm lead</option><option value="not_interested">Not interested</option><option value="meeting">Meeting</option><option value="closed">Closed</option><option value="dnc">Do not call</option></select></div>
             <div><label>Industry</label><select id="cs-ind" onchange="csLoad(true)"><option value="">All industries</option></select></div>
             <div><label>Search</label><input id="cs-q" placeholder="Business, phone, note, town" oninput="clearTimeout(window.__csT);window.__csT=setTimeout(function(){csLoad(true);},350)"></div>
             <button class="btn-ghost btn-sm" onclick="csExport()">&#11015;&#65039; Export CSV</button>
@@ -1308,6 +1311,7 @@ table th{font-size:11px;letter-spacing:.4px}
       <button class="o-na" onclick="logOutcome('no_answer')">No answer</button>
       <button class="o-na" onclick="logOutcome('voicemail')">Voicemail</button>
       <button class="o-cb" onclick="logOutcome('callback')">Callback</button>
+      <button class="o-warm" onclick="logOutcome('warm')" title="Interested, not ready yet. Sets a follow-up in 2 days.">&#128293; Warm lead</button>
       <button class="o-no" onclick="logOutcome('not_interested')">Not interested</button>
       <button class="o-na" onclick="logOutcome('gatekeeper')">Gatekeeper</button>
       <button class="o-dnc" onclick="logOutcome('dnc')">Do not call</button>
@@ -1441,6 +1445,7 @@ table th{font-size:11px;letter-spacing:.4px}
         <div><label>What happened</label><select id="cu-out">
           <option value="">Note only (no call)</option>
           <option value="callback">Talked: call back later</option>
+          <option value="warm">Talked: warm lead (interested, not ready)</option>
           <option value="meeting">Talked: meeting booked</option>
           <option value="closed">Talked: closed / sold</option>
           <option value="not_interested">Talked: not interested</option>
@@ -2063,6 +2068,7 @@ function statusTag(s){
   if (s==='closed') return '<span class="tag t-gold">CLOSED</span>';
   if (s==='meeting') return '<span class="tag t-meet">meeting set</span>';
   if (s==='callback') return '<span class="tag t-cb">callback</span>';
+  if (s==='warm') return '<span class="tag t-warm">&#128293; warm</span>';
   if (s==='not_interested') return '<span class="tag t-no">not interested</span>';
   if (s==='no_answer') return '<span class="tag t-na">no answer</span>';
   if (s==='voicemail') return '<span class="tag t-na">voicemail</span>';
@@ -2109,7 +2115,7 @@ function renderStats(){
   $('st-meet').textContent = wins;
   var earned = (BOOT.ledger||[]).filter(function(l){return l.status==='earned';}).reduce(function(s,l){return s+Number(l.amount);},0);
   $('st-earned').textContent = money(earned);
-  var convos = today.filter(function(h){return ['callback','not_interested','meeting','closed','gatekeeper'].indexOf(h.outcome)>-1;}).length;
+  var convos = today.filter(function(h){return ['callback','warm','not_interested','meeting','closed','gatekeeper'].indexOf(h.outcome)>-1;}).length;
   $('k-dials').textContent=dials;
   $('k-connect').textContent = dials?Math.round(convos/dials*100)+'%':'0%';
   $('k-meet').textContent=wins;
@@ -3693,9 +3699,10 @@ function closeNow(withCheckout){
 function logOutcome(out){
   var b=curBiz(); if(!b)return;
   if (out==='callback'&&!$('p-fup').value) quickFup(1);
+  if (out==='warm'&&!$('p-fup').value) quickFup(2);
   var secs=CALLSTART?Math.floor((Date.now()-CALLSTART)/1000):0;
   var payload={ phone:b.phone, name:b.name, outcome:out, note:$('p-note').value.trim(), secs:secs,
-    obj:(out==='not_interested'||out==='callback')?(OBJ_PICK||''):'', flag:$('p-flag').checked,
+    obj:(out==='not_interested'||out==='callback'||out==='warm')?(OBJ_PICK||''):'', flag:$('p-flag').checked,
     fup:(out==='dnc'?'':($('p-fup').value||null)), city:b.town||LISTMETA.city||'', industry:b.industry||LISTMETA.industry||'',
     website:b.website||'', email:$('cl-email').value.trim()||$('seq-email').value.trim()||b.email||'', rating:b.rating||0,
     reviews:b.reviews==null?-1:b.reviews, pos:b.pos||0, addr:b.addr||'', maps:b.maps||'', src:b.src||'' };
@@ -4248,7 +4255,7 @@ function popOpen(d){
 
 /* ================= COMPANY UPDATES: notes, outcomes, follow-ups ================= */
 var CP_TL=[], CP_EDIT=null;
-var CU_OUTS=[['no_answer','No answer'],['voicemail','Voicemail'],['gatekeeper','Gatekeeper'],['callback','Callback'],['not_interested','Not interested'],['meeting','Meeting booked'],['closed','Closed / sold'],['dnc','Do not call']];
+var CU_OUTS=[['no_answer','No answer'],['voicemail','Voicemail'],['gatekeeper','Gatekeeper'],['callback','Callback'],['warm','Warm lead'],['not_interested','Not interested'],['meeting','Meeting booked'],['closed','Closed / sold'],['dnc','Do not call']];
 function cpWho(email){
   var e=String(email||'').toLowerCase();
   if(BOOT&&BOOT.user&&e===BOOT.user.email) return 'you';
@@ -4319,7 +4326,7 @@ function cpNoteDel(id){
 /* ================= REP PERFORMANCE (owner only) ================= */
 var AN={range:'month', data:null, cs:[], csTotal:0};
 var AN_RANGES=[['today','Today'],['yesterday','Yesterday'],['week','This week'],['7','Last 7 days'],['month','This month'],['30','Last 30 days'],['all','All time'],['custom','Custom']];
-var OUT_LBL={no_answer:'No answer',voicemail:'Voicemail',gatekeeper:'Gatekeeper',callback:'Callback',not_interested:'Not interested',meeting:'Meeting booked',closed:'Closed on call',dnc:'Do not call'};
+var OUT_LBL={no_answer:'No answer',voicemail:'Voicemail',gatekeeper:'Gatekeeper',callback:'Callback',warm:'Warm lead',not_interested:'Not interested',meeting:'Meeting booked',closed:'Closed on call',dnc:'Do not call'};
 function dkey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function anRangeDates(){
   var t=new Date(), f=new Date(t), r=AN.range;
