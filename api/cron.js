@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
         const y = await sql`
           SELECT u.name,
             count(c.*) FILTER (WHERE c.ts::date = CURRENT_DATE - 1)::int AS dials,
-            count(c.*) FILTER (WHERE c.ts::date = CURRENT_DATE - 1 AND c.outcome IN ('callback','not_interested','meeting','gatekeeper'))::int AS convos,
+            count(c.*) FILTER (WHERE c.ts::date = CURRENT_DATE - 1 AND c.outcome IN ('callback','warm','not_interested','meeting','gatekeeper'))::int AS convos,
             count(c.*) FILTER (WHERE c.ts::date = CURRENT_DATE - 1 AND c.outcome = 'meeting')::int AS meetings
           FROM users u LEFT JOIN calls c ON c.rep = u.email GROUP BY u.name`;
         const em = (await sql`SELECT count(*)::int AS n FROM emails_log WHERE ts::date = CURRENT_DATE - 1`)[0].n;
@@ -77,7 +77,7 @@ module.exports = async function handler(req, res) {
         const wk = await sql`
           SELECT u.email, u.name,
             count(c.*) FILTER (WHERE c.ts > now() - interval '7 days')::int AS dials,
-            count(c.*) FILTER (WHERE c.ts > now() - interval '7 days' AND c.outcome IN ('callback','not_interested','meeting','gatekeeper'))::int AS convos,
+            count(c.*) FILTER (WHERE c.ts > now() - interval '7 days' AND c.outcome IN ('callback','warm','not_interested','meeting','gatekeeper'))::int AS convos,
             count(c.*) FILTER (WHERE c.ts > now() - interval '7 days' AND c.outcome='meeting')::int AS meetings,
             count(c.*) FILTER (WHERE c.ts > now() - interval '14 days' AND c.ts <= now() - interval '7 days')::int AS prev_dials
           FROM users u LEFT JOIN calls c ON c.rep = u.email GROUP BY u.email, u.name`;

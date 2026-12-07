@@ -426,8 +426,8 @@ module.exports = async function handler(req, res) {
           WHERE c.status IN ('active','onboarding') GROUP BY c.name HAVING COALESCE(current_date - max(l.ts)::date, 999) > 30 ORDER BY 2 DESC`;
         if (quiet.length) add('gold', '🤫', quiet.length + ' client' + (quiet.length === 1 ? '' : 's') + ' with no personal touch in 30+ days', quiet.slice(0, 4).map(q => q.name).join(', ') + '. A quick check-in call keeps churn down.', 'clients');
         const best = await sql`SELECT extract(hour from ts AT TIME ZONE 'America/New_York')::int AS h, count(*)::int AS n,
-            count(*) FILTER (WHERE outcome IN ('callback','meeting','closed','not_interested','gatekeeper'))::int AS c
-          FROM calls WHERE ts > now() - interval '60 days' GROUP BY 1 HAVING count(*) >= 15 ORDER BY (count(*) FILTER (WHERE outcome IN ('callback','meeting','closed','not_interested','gatekeeper')))::float / count(*) DESC LIMIT 1`;
+            count(*) FILTER (WHERE outcome IN ('callback','warm','meeting','closed','not_interested','gatekeeper'))::int AS c
+          FROM calls WHERE ts > now() - interval '60 days' GROUP BY 1 HAVING count(*) >= 15 ORDER BY (count(*) FILTER (WHERE outcome IN ('callback','warm','meeting','closed','not_interested','gatekeeper')))::float / count(*) DESC LIMIT 1`;
         if (best.length) { const h = best[0].h, lab = (h % 12 || 12) + (h < 12 ? 'am' : 'pm'); add('blue', '⏰', 'Best hour to dial: ' + lab + ' to ' + ((h + 1) % 12 || 12) + (h + 1 < 12 ? 'am' : 'pm') + ' ET', Math.round(best[0].c / best[0].n * 100) + '% of calls in that hour reach a person (last 60 days, ' + best[0].n + ' dials).', 'perf'); }
         const hot = await sql`SELECT name FROM companies WHERE stage IN ('proposal','contract') AND updated < now() - interval '5 days' ORDER BY updated LIMIT 5`;
         if (hot.length) add('gold', '🔥', hot.length + ' hot deal' + (hot.length === 1 ? '' : 's') + ' going cold', hot.map(h => h.name).join(', ') + ' have been at proposal or contract 5+ days without a touch.', 'pipe');
@@ -463,12 +463,12 @@ module.exports = async function handler(req, res) {
             COALESCE(sum(amount_due) FILTER (WHERE CURRENT_DATE - due > 90),0)::numeric AS d90p
           FROM invoices WHERE status='open'`)[0];
         const funnel = (await sql`SELECT count(*)::int AS dials,
-            count(*) FILTER (WHERE outcome IN ('callback','meeting','closed','not_interested','gatekeeper'))::int AS convos,
+            count(*) FILTER (WHERE outcome IN ('callback','warm','meeting','closed','not_interested','gatekeeper'))::int AS convos,
             count(*) FILTER (WHERE outcome='meeting')::int AS meetings, count(*) FILTER (WHERE outcome='closed')::int AS closed
           FROM calls WHERE ts > now() - interval '30 days'`)[0];
         const won30 = (await sql`SELECT count(*)::int AS n FROM deals WHERE status='approved' AND reviewed_ts > now() - interval '30 days'`)[0].n;
         const reps = await sql`SELECT u.name, u.email, count(c.id)::int AS dials,
-            count(c.id) FILTER (WHERE c.outcome IN ('callback','meeting','closed','not_interested','gatekeeper'))::int AS convos,
+            count(c.id) FILTER (WHERE c.outcome IN ('callback','warm','meeting','closed','not_interested','gatekeeper'))::int AS convos,
             count(c.id) FILTER (WHERE c.outcome='meeting')::int AS meetings,
             (SELECT count(*)::int FROM deals d WHERE d.rep=u.email AND d.status='approved' AND d.reviewed_ts > now() - interval '30 days') AS won
           FROM users u LEFT JOIN calls c ON c.rep=u.email AND c.ts > now() - interval '30 days' WHERE COALESCE(u.active,1)=1 GROUP BY u.name, u.email ORDER BY dials DESC`;
@@ -477,7 +477,7 @@ module.exports = async function handler(req, res) {
         const lost = await sql`SELECT lower(trim(lost_reason)) AS r, count(*)::int AS n FROM companies WHERE stage='lost' AND lost_reason <> '' GROUP BY 1 ORDER BY 2 DESC LIMIT 8`;
         const pipe = await sql`SELECT stage, count(*)::int AS n, COALESCE(sum(value),0)::numeric AS v FROM companies GROUP BY stage`;
         const heat = await sql`SELECT extract(dow from ts AT TIME ZONE 'America/New_York')::int AS d, extract(hour from ts AT TIME ZONE 'America/New_York')::int AS h, count(*)::int AS n,
-            count(*) FILTER (WHERE outcome IN ('callback','meeting','closed','not_interested','gatekeeper'))::int AS c
+            count(*) FILTER (WHERE outcome IN ('callback','warm','meeting','closed','not_interested','gatekeeper'))::int AS c
           FROM calls WHERE ts > now() - interval '90 days' GROUP BY 1, 2`;
         return ok({ heat, rev, billedM, byClient, aging, funnel, won30, reps, growth, churn, lost, pipe });
       }
@@ -816,7 +816,7 @@ module.exports = async function handler(req, res) {
         const pipe = (await sql`SELECT count(*) FILTER (WHERE stage IN ('engaged','meeting'))::int AS warm, count(*) FILTER (WHERE stage IN ('proposal','contract'))::int AS hot,
             count(*) FILTER (WHERE stage='won' AND updated >= date_trunc('month', now()))::int AS won_m FROM companies`)[0];
         const team = await sql`SELECT u.name, u.email, count(c.id)::int AS dials,
-            count(c.id) FILTER (WHERE c.outcome IN ('callback','meeting','closed','not_interested','gatekeeper'))::int AS convos,
+            count(c.id) FILTER (WHERE c.outcome IN ('callback','warm','meeting','closed','not_interested','gatekeeper'))::int AS convos,
             count(c.id) FILTER (WHERE c.outcome='meeting')::int AS meetings
           FROM users u LEFT JOIN calls c ON c.rep=u.email AND c.ts >= date_trunc('day', now() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York'
           WHERE COALESCE(u.active,1)=1 GROUP BY u.name, u.email ORDER BY dials DESC`;
@@ -1089,7 +1089,7 @@ module.exports = async function handler(req, res) {
                 ${P.addr || ''}, ${P.maps || ''}, ${P.src || ''}, ${P.obj || ''}) RETURNING id`;
       if (fupRep) await sql`UPDATE calls SET fup_rep=${fupRep} WHERE id=${row[0].id}`;
       await sql`UPDATE inbound SET status='called_back', done_by=${user.email}, done_ts=now() WHERE phone=${phone} AND status='missed'`;
-      const stageMap = { meeting: 'meeting', callback: 'engaged', closed: 'contract' };
+      const stageMap = { meeting: 'meeting', callback: 'engaged', warm: 'engaged', closed: 'contract' };
       await C.upsertCompany({ phone: phone, name: P.name, website: P.website, email: P.email, addr: P.addr,
         city: P.city, industry: P.industry, rating: P.rating, reviews: P.reviews, pos: P.pos, maps: P.maps, rep: user.email },
         stageMap[outcome] || 'contacted');
@@ -1310,11 +1310,11 @@ module.exports = async function handler(req, res) {
     if (a === 'stats.breakdown') {
       const byHour = await sql`
         SELECT extract(hour from ts)::int AS h, count(*)::int AS dials,
-               count(*) FILTER (WHERE outcome IN ('callback','not_interested','meeting','gatekeeper'))::int AS convos
+               count(*) FILTER (WHERE outcome IN ('callback','warm','not_interested','meeting','gatekeeper'))::int AS convos
         FROM calls WHERE rep=${user.email} GROUP BY 1 ORDER BY 1`;
       const byInd = await sql`
         SELECT industry, count(*)::int AS dials,
-               count(*) FILTER (WHERE outcome IN ('callback','not_interested','meeting','gatekeeper'))::int AS convos,
+               count(*) FILTER (WHERE outcome IN ('callback','warm','not_interested','meeting','gatekeeper'))::int AS convos,
                count(*) FILTER (WHERE outcome = 'meeting')::int AS meetings
         FROM calls WHERE rep=${user.email} AND industry <> '' GROUP BY 1 ORDER BY dials DESC LIMIT 12`;
       return ok({ byHour, byInd });
@@ -1390,14 +1390,14 @@ module.exports = async function handler(req, res) {
       const cur = (await sql`SELECT * FROM calls WHERE id=${id}`)[0];
       if (!cur) return err('That call was not found.');
       if (!OWNER && cur.rep !== user.email) return err('You can only edit your own calls.');
-      const allowed = ['no_answer', 'voicemail', 'gatekeeper', 'callback', 'not_interested', 'meeting', 'closed', 'dnc'];
+      const allowed = ['no_answer', 'voicemail', 'gatekeeper', 'callback', 'warm', 'not_interested', 'meeting', 'closed', 'dnc'];
       const outcome = allowed.indexOf(P.outcome) > -1 ? P.outcome : cur.outcome;
       const note = P.note != null ? String(P.note).slice(0, 4000) : cur.note;
       const fup = /^\d{4}-\d{2}-\d{2}$/.test(String(P.fup || '')) ? P.fup : null;
       await sql`UPDATE calls SET outcome=${outcome}, note=${note}, fup=${fup}::date, fup_done=${fup ? false : cur.fup_done} WHERE id=${id}`;
       const phone = cur.phone;
       if (outcome !== cur.outcome) {
-        const stageMap = { meeting: 'meeting', callback: 'engaged', closed: 'contract', not_interested: 'contacted', dnc: 'lost' };
+        const stageMap = { meeting: 'meeting', callback: 'engaged', warm: 'engaged', closed: 'contract', not_interested: 'contacted', dnc: 'lost' };
         if (stageMap[outcome]) await sql`UPDATE companies SET stage=${stageMap[outcome]}, updated=now() WHERE phone=${phone}`;
         if (outcome === 'dnc') {
           await sql`INSERT INTO dnc (phone) VALUES (${phone}) ON CONFLICT DO NOTHING`;
@@ -1851,7 +1851,7 @@ module.exports = async function handler(req, res) {
       let prev = null;
       if (lastDay) {
         prev = (await sql`SELECT count(*)::int AS dials,
-            count(*) FILTER (WHERE outcome IN ('callback','not_interested','meeting','closed','dnc'))::int AS convos,
+            count(*) FILTER (WHERE outcome IN ('callback','warm','not_interested','meeting','closed','dnc'))::int AS convos,
             count(*) FILTER (WHERE outcome='meeting')::int AS meetings,
             count(*) FILTER (WHERE outcome='closed')::int AS closed
           FROM calls WHERE rep=${user.email} AND (ts AT TIME ZONE 'America/New_York')::date = ${lastDay}::date`)[0];
@@ -1866,7 +1866,7 @@ module.exports = async function handler(req, res) {
     }
     async function shiftStats(email) {
       const r = (await sql`SELECT count(*)::int AS dials,
-          count(*) FILTER (WHERE outcome IN ('callback','not_interested','meeting','closed','dnc'))::int AS convos,
+          count(*) FILTER (WHERE outcome IN ('callback','warm','not_interested','meeting','closed','dnc'))::int AS convos,
           count(*) FILTER (WHERE outcome='meeting')::int AS meetings,
           count(*) FILTER (WHERE outcome='closed')::int AS closed,
           count(*) FILTER (WHERE outcome='voicemail')::int AS voicemails,
