@@ -11,7 +11,7 @@ const TOWNS = {
   PA: ['Altoona', 'State College', 'Johnstown', 'Harrisburg', 'Hollidaysburg', 'Bedford', 'Huntingdon', 'Lewistown', 'Indiana', 'Somerset', 'Greensburg', 'Pittsburgh', 'Carlisle', 'Chambersburg', 'Williamsport', 'Bellefonte', 'Clearfield', 'Tyrone']
 };
 const STATE = { FLS: 'FL', FLN: 'FL', FL: 'FL', PA: 'PA' };
-const INDUSTRIES = ['roofing', 'plumbing', 'HVAC', 'electrician', 'pavers', 'pool service', 'screen enclosure', 'pressure washing', 'landscaping',
+const INDUSTRIES = ['roofing', 'plumbing', 'air conditioning', 'electrician', 'pavers', 'pool service', 'screen enclosure', 'pressure washing', 'landscaping',
   'pest control', 'painting', 'fencing', 'flooring', 'remodeling', 'concrete', 'tree service', 'garage door', 'gutters'];
 const LABEL = { HomeAdvisor: 'On HomeAdvisor (rated profile)', Angi: 'On Angi', Thumbtack: 'On Thumbtack', LSA: 'Google Guaranteed (Local Services Ads)', GoogleAds: 'Running Google Ads' };
 
