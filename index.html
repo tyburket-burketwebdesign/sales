@@ -2843,11 +2843,11 @@ function stLoad(){
   $('st-hook').textContent=location.origin+'/api/wave-hook?k=YOUR_TWILIO_WEBHOOK_KEY';
   phLoad(); TEAM_ROWS=null;
   api('own.team').then(function(rows){ TEAM_ROWS=rows;
-    $('st-team').innerHTML='<table><thead><tr><th>Person</th><th>Role</th><th>Calls (30d)</th><th>Last call</th><th>Status</th></tr></thead><tbody>'+rows.map(function(u){
+    $('st-team').innerHTML='<table><thead><tr><th>Person</th><th>Role</th><th>Calls (30d)</th><th>Last call</th><th>Access</th></tr></thead><tbody>'+rows.map(function(u){
       var T={'':'Default','FLS':'SW &amp; South FL','FLN':'North FL','PA':'Pennsylvania','FL':'All Florida'};
       var terrSel='<select style="max-width:140px" onchange="stUser(\''+esc(u.email)+'\',this.value,null)">'+Object.keys(T).map(function(k){return '<option value="'+k+'"'+(u.territory===k?' selected':'')+'>'+T[k]+'</option>';}).join('')+'</select>';
       var numSel='<select style="max-width:170px" onchange="stUser(\''+esc(u.email)+'\',null,this.value)"><option value="">Default line</option>'+(PH.numbers||[]).map(function(n){return '<option value="'+n.phone+'"'+(u.caller_id===n.phone?' selected':'')+'>'+fmtPhone(n.phone)+'</option>';}).join('')+'</select>';
-      return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="hint">'+esc(u.email)+'</div><div class="row" style="gap:4px;margin-top:4px">'+terrSel+numSel+'</div></td><td><select onchange="stRole(\''+esc(u.email)+'\',this.value)" style="max-width:150px"><option value="sdr"'+(u.role!=='owner'?' selected':'')+'>Sales rep</option><option value="owner"'+(u.role==='owner'?' selected':'')+'>Owner (full access)</option></select></td><td>'+u.calls30+'</td><td>'+(u.last_call?fdate(u.last_call):'-')+'</td><td>'+(Number(u.active)?'active':'<span class="hint">disabled</span>')+'</td></tr>'; }).join('')+'</tbody></table><div class="hint" style="margin-top:6px">Turn seats on or off and resend invites in Money &rarr; Deals &amp; Commissions.</div>';
+      return '<tr><td><b>'+esc(u.name||u.email)+'</b><div class="hint">'+esc(u.email)+'</div><div class="row" style="gap:4px;margin-top:4px">'+terrSel+numSel+'</div></td><td><select onchange="stRole(\''+esc(u.email)+'\',this.value)" style="max-width:150px"><option value="sdr"'+(u.role!=='owner'?' selected':'')+'>Sales rep</option><option value="owner"'+(u.role==='owner'?' selected':'')+'>Owner (full access)</option></select></td><td>'+u.calls30+'</td><td>'+(u.last_call?fdate(u.last_call):'-')+'</td><td style="white-space:nowrap">'+(u.email===BOOT.user.email?'<span class="tag" style="background:var(--green-bg);color:var(--green)">you</span>':Number(u.active)?'<span class="tag" style="background:var(--green-bg);color:var(--green)">active</span> <button class="btn-ghost btn-sm" style="color:var(--red)" onclick="stToggle(\''+esc(u.email)+'\',\''+esc(u.name||u.email)+'\',1)">Deactivate</button>':'<span class="tag">deactivated</span> <button class="btn-ghost btn-sm" onclick="stToggle(\''+esc(u.email)+'\',\''+esc(u.name||u.email)+'\',0)">Reactivate</button>')+'</td></tr>'; }).join('')+'</tbody></table><div class="hint" style="margin-top:6px">Turn seats on or off and resend invites in Money &rarr; Deals &amp; Commissions.</div>';
   });
   api('own.audit').then(function(rows){ $('st-audit').innerHTML=rows.length?'<table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Target</th><th>Detail</th></tr></thead><tbody>'+rows.map(function(r){ return '<tr'+(r.act==='blocked'?' style="color:var(--red)"':'')+'><td>'+fdate(r.ts)+' '+new Date(r.ts).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'</td><td>'+esc(r.name||r.who)+'</td><td>'+esc(r.act)+'</td><td>'+esc(r.target)+'</td><td>'+esc(r.detail)+'</td></tr>'; }).join('')+'</tbody></table>':'<div class="hint">Nothing logged yet.</div>'; });
 }
@@ -3038,6 +3038,10 @@ function prRun(){
     $('pr-out').innerHTML='<b>'+r.added+' new leads</b> added to '+esc(r.rep)+'’s Custom Lists ('+esc(r.industry)+' in '+esc(r.towns.join(', '))+'). '+r.searches+' searches, '+r.found+' paid listings found, '+r.matched+' matched on Google Maps.'+(r.errors&&r.errors.length?' <span style="color:var(--red)">'+esc(r.errors.join('; '))+'</span>':'');
     prLoad();
   }).catch(function(e){ alert(e.message); }).finally(function(){ b.disabled=false; b.textContent='Run now'; });
+}
+function stToggle(em,nm,isActive){
+  if(isActive && !confirm('Deactivate '+nm+'?\n\nThey are signed out everywhere right away, can\u2019t log back in, can\u2019t place calls, stop getting daily Listing Calls, and their phone line stops ringing them. Their calls, notes and commissions stay on file. You can reactivate any time.')) return;
+  api('user.toggle',{email:em}).then(function(r){ toast(nm+(r.active?' reactivated.':' deactivated and signed out.')); stLoad(); }).catch(function(e){ alert(e.message); });
 }
 function stUser(em,terr,cid){
   var u=(TEAM_ROWS||[]).find(function(x){return x.email===em;})||{};
