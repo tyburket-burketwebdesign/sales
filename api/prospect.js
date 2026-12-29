@@ -21,7 +21,8 @@ module.exports = async function handler(req, res) {
       if (req.query.enrich) { const r = await PR.enrichDaily(rep.email); return res.status(200).json({ ok: true, data: { rep: rep.email, count: r && r.list.length } }); }
       return res.status(200).json({ ok: true, data: await PR.runDaily(rep) });
     }
-    const base = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host);
+    /* always the public domain: preview/deployment URLs sit behind Vercel's login page */
+    const base = (process.env.APP_BASE || 'https://crm.burketwebdesign.com').replace(/\/$/, '');
     const reps = await PR.dailyReps();
     const runs = await Promise.all(reps.map(r => fetch(base + '/api/prospect?rep=' + encodeURIComponent(r.email), { headers: auth ? { authorization: auth } : {} })
       .then(x => x.json()).then(j => j.data || j).catch(e => ({ rep: r.email, error: e.message }))));
