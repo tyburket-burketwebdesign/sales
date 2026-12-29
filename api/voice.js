@@ -136,8 +136,9 @@ module.exports = async function handler(req, res) {
     try {
       const ident = String(P.From || '').replace(/^client:/, '');
       await C.ensureSchema();
-      const seats = await sql`SELECT email, role, COALESCE(territory,'') AS territory, COALESCE(caller_id,'') AS caller_id FROM users`;
+      const seats = await sql`SELECT email, role, COALESCE(territory,'') AS territory, COALESCE(caller_id,'') AS caller_id, COALESCE(active,1) AS active FROM users`;
       const me = seats.find(u => String(u.email).replace(/[^a-zA-Z0-9_]/g, '_') === ident);
+      if (me && !Number(me.active)) return xml(res, '<Response><Say>This account has been deactivated.</Say><Hangup/></Response>');
       if (me) from = C.localCallerFor(me, P.To);
     } catch (e) { console.log('[voice] seat lookup failed, using TWILIO_FROM', e && e.message); }
     if (C.twilioNumbers().indexOf(from) === -1) from = C.callerFor({ role: 'sdr' });

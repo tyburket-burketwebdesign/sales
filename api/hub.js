@@ -1980,7 +1980,10 @@ module.exports = async function handler(req, res) {
       if (em === user.email) return err('You cannot deactivate yourself.');
       await sql`UPDATE users SET active = CASE WHEN COALESCE(active,1)=1 THEN 0 ELSE 1 END WHERE email=${em}`;
       await sql`DELETE FROM sessions WHERE email=${em}`;
-      return ok(true);
+      await sql`UPDATE invites SET used=1 WHERE email=${em} AND used=0`;     /* an old invite link can't bring them back */
+      const now = (await sql`SELECT COALESCE(active,1) AS a FROM users WHERE email=${em}`)[0];
+      sql`INSERT INTO audit (who, act, target) VALUES (${user.email}, ${now && now.a ? 'user.reactivate' : 'user.deactivate'}, ${em})`.catch(() => {});
+      return ok({ active: now ? now.a : 0 });
     }
 
     return err('Unknown action: ' + a);
