@@ -2099,6 +2099,7 @@ function statusTag(s){
   return '<span class="tag t-new">to call</span>';
 }
 function gCell(b){
+  if (b.src==='listing'){ var n=Number(b.reviews); if(isNaN(n)||n<0) return '<span style="color:var(--muted2)">not found</span>'; var t=(b.rating?b.rating+'★ ':'')+'('+n+')'; return b.maps?'<a href="'+esc(b.maps)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12.5px">'+esc(t)+'</a>':'<span style="font-size:12.5px">'+esc(t)+'</span>'; }
   if (b.src!=='google') return '<span style="color:var(--muted2)">-</span>';
   return '<span style="font-size:12.5px">'+esc('#'+b.pos+' · '+(b.reviews>0?(b.rating+'★ ('+b.reviews+')'):'no reviews'))+'</span>';
 }
@@ -4668,7 +4669,7 @@ function lHook(b){
 }
 function lBrief(b){
   var r=Number(b.rating)||0, n=Number(b.reviews), P=(b.platforms||[b.platform]).filter(Boolean), out=[];
-  out.push(b.owner?'Ask for <b>'+esc(b.owner)+'</b>'+(b.ownerSrc?' (from their '+esc(b.ownerSrc)+')':''):'No owner name yet. Ask the gatekeeper for it and log it.');
+  out.push(b.owner?'Ask for <b>'+esc(b.owner)+'</b>'+(b.ownerSrc?' (from '+(/^(website|listing)/.test(b.ownerSrc)?'their ':'')+esc(b.ownerSrc)+')':''):'No owner name yet. <button class="btn-blue btn-sm" id="fo-btn" onclick="lFindOwner()">&#128269; Find the owner</button> <span class="hint" id="fo-msg">Checks Sunbiz, then one Google search.</span>');
   out.push('Paying for leads on <b>'+esc(P.join(' + ')||'HomeAdvisor')+'</b>'+(P.length>1?': two programs, more spend, stronger pain.':'.'));
   out.push(n>=0&&!isNaN(n)?'Google: <b>'+n+' reviews'+(r?' at '+r+'★':'')+'</b>'+(n<20?' (thin: lead with reviews and the profile)':n>=50&&r>=4.5?' (strong: lead with visibility)':''):'Google: <b>no profile matched</b> (may not show on Maps at all).');
   out.push(b.website?'Website: <a href="'+esc(b.website)+'" target="_blank" rel="noopener">'+esc(String(b.website).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,''))+'</a>':'Website: <b>none found</b> (Growth package with a new site fits).');
@@ -4678,6 +4679,14 @@ function lBrief(b){
   var q=encodeURIComponent((LISTMETA.noun||'contractor')+' '+lCity(b)+' '+(TERR.state||'FL'));
   out.push('<a href="https://www.google.com/maps/search/'+q+'" target="_blank" rel="noopener">Check their Maps rank</a> (Merchynt panel shows position and leads lost) · <a href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener">Who’s on top</a>');
   return '<b class="bh">Pre-call brief: '+esc(b.name||'')+'</b><ul><li>'+out.join('</li><li>')+'</li></ul>';
+}
+function lFindOwner(){
+  var b=curBiz(); if(!b) return; var btn=$('fo-btn'); if(btn){ btn.disabled=true; btn.textContent='Searching...'; }
+  api('listing.owner',{phone:b.phone,name:b.name,town:b.town}).then(function(r){
+    if(r.owner){ b.owner=r.owner.name; b.ownerSrc=r.owner.src; b.contact=r.owner.name; if(CUR!=null&&LIST[CUR]){ LIST[CUR].owner=b.owner; LIST[CUR].ownerSrc=b.ownerSrc; LIST[CUR].contact=b.owner; save('sdr_list',LIST); }
+      lBriefShow(b); $('p-script').textContent=buildScript(b); lRender(); toast('Owner: '+b.owner+' ('+b.ownerSrc+')'); }
+    else { if($('fo-msg')) $('fo-msg').textContent='Not found. Ask the gatekeeper: “What’s the owner’s first name?”'; if(btn) btn.style.display='none'; }
+  }).catch(function(e){ if($('fo-msg')) $('fo-msg').textContent=e.message; if(btn){ btn.disabled=false; btn.textContent='Try again'; } });
 }
 function lBriefShow(b){ var e=$('p-brief'); if(!e) return; if(isListing(b)){ e.innerHTML=lBrief(b); e.style.display='block'; } else { e.style.display='none'; } }
 function buildListingScript(b){
