@@ -13,20 +13,27 @@ module.exports = async function handler(req, res) {
   try {
     await C.ensureSchema();
     const today = new Date().toLocaleString('en-CA', { timeZone: 'America/New_York' }).slice(0, 10);
+    const base = (process.env.APP_BASE || 'https://crm.burketwebdesign.com').replace(/\/$/, '');
+    const kick = (q) => Promise.race([fetch(base + '/api/prospect?' + q, { headers: auth ? { authorization: auth } : {} }).catch(() => null), new Promise(r => setTimeout(r, 1500))]);
     if (req.query && req.query.rep) {
       const rep = (await PR.dailyReps()).find(r => r.email === String(req.query.rep).toLowerCase());
       if (!rep) return res.status(200).json({ ok: false, error: 'no such rep' });
-      const have = ((await C.sql`SELECT v FROM kv WHERE k=${'listing_daily_' + rep.email}`)[0] || {}).v;
-      if (have && JSON.parse(have).date === today) return res.status(200).json({ ok: true, data: { rep: rep.email, skipped: 'already built' } });
-      if (req.query.enrich) { const r = await PR.enrichDaily(rep.email); return res.status(200).json({ ok: true, data: { rep: rep.email, count: r && r.list.length } }); }
-      return res.status(200).json({ ok: true, data: await PR.runDaily(rep) });
+      const stage = String(req.query.stage || 'build'), n = Number(req.query.n || 0), q = 'rep=' + encodeURIComponent(rep.email);
+      let have = null; try { have = JSON.parse(((await C.sql`SELECT v FROM kv WHERE k=${'listing_daily_' + rep.email}`)[0] || {}).v || 'null'); } catch (e) {}
+      const fresh = have && have.date === today;
+      if (stage === 'enrich' || req.query.enrich) { const r = fresh ? await PR.enrichDaily(rep.email) : null; return res.status(200).json({ ok: true, data: { rep: rep.email, count: r && r.list.length } }); }
+      let r;
+      if (stage === 'more' && fresh) r = await PR.runDaily(rep, { more: true, keepTerritory: true, territory: have.territory });
+      else if (fresh) r = { rep: rep.email, skipped: 'already built', short: have.list.length < (have.target || 25) && !have.enriched };
+      else r = await PR.runDaily(rep);
+      /* chain: top up while short (twice max), then enrich */
+      if (r.short && n < 2 && r.searches !== 0) await kick(q + '&stage=more&n=' + (n + 1));
+      else await kick(q + '&stage=enrich');
+      return res.status(200).json({ ok: true, data: r });
     }
-    /* always the public domain: preview/deployment URLs sit behind Vercel's login page */
-    const base = (process.env.APP_BASE || 'https://crm.burketwebdesign.com').replace(/\/$/, '');
     const reps = await PR.dailyReps();
     const runs = await Promise.all(reps.map(r => fetch(base + '/api/prospect?rep=' + encodeURIComponent(r.email), { headers: auth ? { authorization: auth } : {} })
       .then(x => x.json()).then(j => j.data || j).catch(e => ({ rep: r.email, error: e.message }))));
-    await Promise.all(reps.map(r => fetch(base + '/api/prospect?enrich=1&rep=' + encodeURIComponent(r.email), { headers: auth ? { authorization: auth } : {} }).catch(() => null)));
     const usage = await PR.lowCheck();
     await C.sql`INSERT INTO kv (k, v) VALUES ('prospect_last', ${JSON.stringify({ at: new Date().toISOString(), runs, usage })}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
     return res.status(200).json({ ok: true, data: { runs, usage } });

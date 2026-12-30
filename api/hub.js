@@ -268,11 +268,19 @@ module.exports = async function handler(req, res) {
       const who = OWNER && P.email ? String(P.email).toLowerCase() : user.email;
       let rec = null; try { rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + who}`)[0] || {}).v || 'null'); } catch (e) {}
       const fresh = rec && rec.date === today;
+      if (fresh && P.more) {
+        const rep = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE email=${who}`)[0];
+        if (!rep) return err('No seat.');
+        if (rec.territory) { rep.territory = rec.territory; }
+        const r = await PR.runDaily(rep, { more: true, keepTerritory: true });
+        rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + who}`)[0] || {}).v || 'null');
+        return ok({ rec, built: r });
+      }
       if ((!fresh && P.build) || (OWNER && P.force)) {
         const rep = (await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE email=${who}`)[0];
         if (!rep) return err('No seat.');
         if (OWNER && P.territory) rep.territory = String(P.territory).toUpperCase();
-        const r = await PR.runDaily(rep, { industry: OWNER && P.industry ? String(P.industry) : '' });
+        const r = await PR.runDaily(rep, { industry: OWNER && P.industry ? String(P.industry) : '', keepTerritory: !!(OWNER && P.territory) });
         PR.lowCheck().catch(() => {});
         rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + who}`)[0] || {}).v || 'null');
         audit('listing.build', who, r.industry + ': ' + r.count);
@@ -280,6 +288,32 @@ module.exports = async function handler(req, res) {
       }
       return ok({ rec: fresh ? rec : null, stale: rec && !fresh ? { date: rec.date, industry: rec.industry } : null,
         industries: OWNER ? PR.INDUSTRIES : undefined });
+    }
+    if (a === 'desk.stats') {
+      /* the owner's call desk: road to the MRR goal plus today's and this week's numbers */
+      const me = user.email, CONVO = ['callback', 'warm', 'meeting', 'closed', 'not_interested', 'gatekeeper'];
+      let goals = {}; try { goals = (JSON.parse(((await sql`SELECT v FROM kv WHERE k='settings'`)[0] || {}).v || '{}').goals) || {}; } catch (e) {}
+      const m = (await sql`SELECT COALESCE(sum(mrr),0)::numeric AS mrr, count(*) FILTER (WHERE mrr > 0)::int AS n FROM clients WHERE status IN ('active','onboarding')`)[0];
+      const won = (await sql`SELECT count(*)::int AS n, COALESCE(sum(mrr),0)::numeric AS mrr FROM clients WHERE status IN ('active','onboarding') AND start_date >= '2027-01-01'`)[0];
+      const day = (await sql`SELECT count(*)::int AS dials, count(*) FILTER (WHERE outcome = ANY(${CONVO}))::int AS convos,
+          count(*) FILTER (WHERE outcome='meeting')::int AS meetings, count(*) FILTER (WHERE outcome='closed')::int AS closed, COALESCE(sum(secs),0)::int AS secs
+        FROM calls WHERE rep=${me} AND (ts AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date`)[0];
+      const wk = (await sql`SELECT count(*)::int AS dials, count(*) FILTER (WHERE outcome = ANY(${CONVO}))::int AS convos,
+          count(*) FILTER (WHERE outcome='meeting')::int AS meetings, count(*) FILTER (WHERE outcome='closed')::int AS closed
+        FROM calls WHERE rep=${me} AND (ts AT TIME ZONE 'America/New_York')::date >= date_trunc('week', (now() AT TIME ZONE 'America/New_York'))::date`)[0];
+      const due = (await sql`SELECT count(DISTINCT phone)::int AS n FROM calls WHERE (CASE WHEN COALESCE(fup_rep,'') <> '' THEN fup_rep ELSE rep END)=${me} AND fup IS NOT NULL AND fup <= (now() AT TIME ZONE 'America/New_York')::date AND NOT fup_done`)[0].n;
+      return ok({ mrr: Number(m.mrr), clients: m.n, won: won.n, wonMrr: Number(won.mrr), goal: Number(goals.mrr) || 12000, price: 500, by: '2027-12-31', day, wk, due });
+    }
+    if (a === 'own.listing.cfg') {
+      if (!OWNER) return err('Owner only.');
+      let all = {}; try { all = JSON.parse(((await sql`SELECT v FROM kv WHERE k='listing_cfg'`)[0] || {}).v || '{}'); } catch (e) {}
+      if (P.email) {
+        const e = String(P.email).toLowerCase();
+        all[e] = { count: Math.max(5, Math.min(60, Number(P.count) || 25)), enabled: P.enabled !== false, territory: String(P.territory || '').toUpperCase() };
+        await sql`INSERT INTO kv (k, v) VALUES ('listing_cfg', ${JSON.stringify(all)}) ON CONFLICT (k) DO UPDATE SET v=EXCLUDED.v`;
+        audit('listing.cfg', e, JSON.stringify(all[e]));
+      }
+      return ok({ cfg: all });
     }
     if (a === 'listing.enrich') {
       const PR = require('./_lib/prospect.js');
