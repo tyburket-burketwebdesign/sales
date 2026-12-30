@@ -318,7 +318,28 @@ module.exports = async function handler(req, res) {
     if (a === 'listing.enrich') {
       const PR = require('./_lib/prospect.js');
       const who = OWNER && P.email ? String(P.email).toLowerCase() : user.email;
-      return ok({ rec: await PR.enrichDaily(who) });
+      return ok({ rec: await PR.enrichDaily(who, { force: !!(OWNER && P.force) }) });
+    }
+    if (a === 'listing.owner') {
+      /* one Google search for one lead's owner, only when the caller asks */
+      const PR = require('./_lib/prospect.js');
+      const who = user.email, k = 'listing_daily_' + who;
+      let rec = null; try { rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${k}`)[0] || {}).v || 'null'); } catch (e) {}
+      const b = rec && rec.list.find(x => x.phone === C.normPhone(P.phone));
+      const tgt = b || { name: String(P.name || ''), town: String(P.town || '') };
+      if (!tgt.name) return err('No business name.');
+      let o = null;
+      if (/^FL/.test((rec && rec.territory) || '') || P.fl) o = await PR.sunbizOwner(tgt.name).catch(() => null);
+      if (!o) o = await PR.googleOwner(tgt).catch(e => { throw new Error(e.message); });
+      if (o && b) { b.owner = o.name; b.ownerSrc = o.src; b.contact = o.name; await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`; }
+      return ok({ owner: o });
+    }
+    if (a === 'own.owner.test') {
+      if (!OWNER) return err('Owner only.');
+      const PR = require('./_lib/prospect.js');
+      const sb = await PR.sunbizOwner(String(P.name || '')).catch(e => ({ err: e.message }));
+      let site = null; if (P.website) { const h = await C.fetchQuick(P.website, 5000); site = { full: PR.ownerIn(h), first: PR.firstIn(h), len: h.length }; }
+      return ok({ sunbiz: sb, site });
     }
     if (a === 'company.value') {
       const phone = C.normPhone(P.phone);
