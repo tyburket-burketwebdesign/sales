@@ -338,6 +338,7 @@ module.exports = async function handler(req, res) {
       if (!OWNER) return err('Owner only.');
       const PR = require('./_lib/prospect.js');
       const sb = await PR.sunbizOwner(String(P.name || '')).catch(e => ({ err: e.message }));
+      if (P.raw) { try { const r = await fetch(String(P.raw), { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36' } }); const t = await r.text(); const i = Math.max(0, t.indexOf(P.find || 'SearchResultDetail')); return ok({ status: r.status, len: t.length, at: i, snip: t.slice(Math.max(0, i - 300), i + 1500) }); } catch (e) { return ok({ rawErr: e.message }); } }
       let site = null; if (P.website) { const h = await C.fetchQuick(P.website, 5000); site = { full: PR.ownerIn(h), first: PR.firstIn(h), len: h.length }; }
       return ok({ sunbiz: sb, site });
     }
