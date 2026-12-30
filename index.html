@@ -382,6 +382,25 @@ body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystem
 .kpi span{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--muted)}
 .kpi .ki{position:absolute;right:14px;top:14px;font-style:normal;font-size:18px;opacity:.55}
 .hero.hero2{padding:20px 22px;background:radial-gradient(120% 140% at 100% 0%,rgba(87,180,228,.35),transparent 50%),linear-gradient(135deg,#0b1c2c,#123352 70%,#1b4b73)}
+.desk{background:#0b1726;border-radius:20px;color:#fff;padding:20px 22px;margin-bottom:14px;box-shadow:0 16px 40px rgba(11,23,38,.35)}
+.desk .dk-top{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.desk .dk-k{font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--gold)}
+.desk .dk-big{font-size:34px;font-weight:800;letter-spacing:-.8px;line-height:1.05}
+.desk .dk-big small{font-size:15px;font-weight:600;opacity:.6;letter-spacing:0}
+.desk .dk-bar{height:12px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden;margin:10px 0 6px}
+.desk .dk-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#a3e635);border-radius:8px;transition:width .6s}
+.desk .dk-sub{font-size:13px;opacity:.8}
+.desk .dk-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+.desk .dk-t{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:11px 12px}
+.desk .dk-t b{font-size:22px;font-weight:800}.desk .dk-t b span{font-size:13px;opacity:.55;font-weight:600}
+.desk .dk-t .dk-l{font-size:11.5px;opacity:.7;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.desk .dk-t .dk-m{height:5px;background:rgba(255,255,255,.1);border-radius:4px;margin-top:7px;overflow:hidden}.desk .dk-t .dk-m i{display:block;height:100%;background:var(--gold)}
+.desk .dk-t.hit .dk-m i{background:#22c55e}
+.desk .dk-plan{margin-top:12px;font-size:12.5px;opacity:.75}
+@media(max-width:760px){.desk .dk-tiles{grid-template-columns:repeat(2,1fr)}}
+.brief{background:#fff8e6;border:1px solid #f3d27a;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.45}
+.brief b.bh{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#a16207;margin-bottom:4px}
+.brief ul{margin:4px 0 0 16px;padding:0}
 .hero2 .hero-date{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
 .hero2 h2{font-size:24px;letter-spacing:-.3px}
 .hero2 .hero-acts{text-align:right}
@@ -816,6 +835,7 @@ table th{font-size:11px;letter-spacing:.4px}
       </div>
 
       <div class="view" id="v-listing">
+        <div class="desk" id="desk" style="display:none"></div>
         <div class="hero hero2" style="margin-bottom:14px">
           <div class="row" style="align-items:flex-start;gap:16px">
             <div style="flex:1;min-width:240px"><div class="hero-date" id="lt-date"></div><h2 id="lt-title">Today&rsquo;s 25</h2>
@@ -981,7 +1001,8 @@ table th{font-size:11px;letter-spacing:.4px}
           <div class="card" style="grid-column:span 2"><div class="row" style="justify-content:space-between"><b style="font-size:15px">&#127919; Paid-listing prospector</b><span class="hint" id="pr-acct"></span></div>
             <div class="hint" style="line-height:1.6">Every weekday at 5:30 AM ET it searches each rep's territory for businesses already paying for leads (HomeAdvisor, Angi, Thumbtack, Google Guaranteed and Google Ads), matches them to Google Maps, checks their website, and drops a fresh list in the rep's Custom Lists. About 12 searches per rep per day.</div>
             <div class="row" style="gap:6px;align-items:flex-end;margin-top:10px"><div><label>Rep</label><select id="pr-rep"></select></div><div><label>Industry</label><select id="pr-ind"><option value="">Next in rotation</option></select></div><div><label>Towns</label><select id="pr-towns"><option>2</option><option selected>3</option><option>4</option></select></div><button class="btn-go btn-sm" id="pr-go" onclick="prRun()">Run now</button></div>
-            <div id="pr-out" class="hint" style="margin-top:8px"></div></div>
+            <div id="pr-out" class="hint" style="margin-top:8px"></div>
+            <div style="margin-top:12px"><b style="font-size:13px">Daily Listing Calls per person</b><div class="hint">How many leads each person gets every weekday at 7 AM ET, and where. 50 a day uses about 35 to 40 searches.</div><div id="pr-cfg" style="margin-top:6px"></div></div></div>
           <div class="card" style="grid-column:span 2"><b style="font-size:15px">&#128274; Team &amp; permissions</b>
             <div class="row" style="gap:6px;align-items:flex-end;margin-top:8px;padding:10px;background:var(--chip);border-radius:12px">
               <div><label>Name</label><input id="si-name" placeholder="New rep's name" style="max-width:170px"></div>
@@ -1275,7 +1296,7 @@ table th{font-size:11px;letter-spacing:.4px}
         <select id="lp-prog" style="display:none;max-width:150px;font-size:12px" onchange="lSetProgram(this.value)" title="Lead program they use"></select>
         <button class="btn-ghost btn-sm" onclick="copyTxt($('p-script').textContent,'Script copied.')" style="margin-left:auto">Copy</button>
       </div>
-      <div class="script" id="p-script" style="margin-top:0"></div>
+      <div class="brief" id="p-brief" style="display:none"></div><div class="script" id="p-script" style="margin-top:0"></div>
       <h3 class="sec">Voicemail version</h3>
       <div class="script vm" id="p-vm"></div>
       </div>
@@ -3028,10 +3049,26 @@ function prLoad(){
   api('own.prospect.status').then(function(d){
     if(!d.connected){ $('pr-acct').textContent='SERPAPI_KEY not set'; return; }
     $('pr-acct').textContent=d.account?((d.account.plan||'SerpApi')+' · '+d.account.left+' searches left this month'):'';
+    prCfgLoad([{email:BOOT.user.email,name:BOOT.user.name+' (you)'}].concat(d.reps));
     $('pr-rep').innerHTML=d.reps.map(function(r){return '<option value="'+esc(r.email)+'">'+esc(r.name||r.email)+(r.territory?' ('+r.territory+')':'')+'</option>';}).join('');
     if($('pr-ind').options.length<2) $('pr-ind').innerHTML+=d.industries.map(function(i){return '<option>'+esc(i)+'</option>';}).join('');
     var L=d.last; $('pr-out').innerHTML=L?('Last daily run '+fdate(L.at)+': '+(L.runs||[]).map(function(r){return esc((r.rep||'').split('@')[0])+' '+(r.error?'error: '+esc(r.error):(r.added+' new from '+esc(r.industry)));}).join(' · ')):'No daily run yet.';
   }).catch(function(e){ $('pr-acct').textContent=e.message; });
+}
+function prCfgLoad(reps){
+  api('own.listing.cfg').then(function(r){
+    var C=r.cfg||{};
+    $('pr-cfg').innerHTML='<table><thead><tr><th>Person</th><th>Daily list</th><th>Leads a day</th><th>Territory</th><th></th></tr></thead><tbody>'+reps.map(function(u,i){
+      var c=C[u.email]||{}, en=c.enabled!==false, n=c.count||25, t=c.territory||'';
+      return '<tr><td>'+esc(u.name||u.email)+'</td><td><select id="pc-en'+i+'"><option value="1"'+(en?' selected':'')+'>On</option><option value="0"'+(en?'':' selected')+'>Off</option></select></td>'+
+        '<td><select id="pc-n'+i+'">'+[25,35,50].map(function(x){return '<option'+(x===n?' selected':'')+'>'+x+'</option>';}).join('')+'</select></td>'+
+        '<td><select id="pc-t'+i+'"><option value="">Their territory</option>'+[['FLS','SW & South FL'],['FLN','North FL'],['PA','Pennsylvania']].map(function(x){return '<option value="'+x[0]+'"'+(x[0]===t?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></td>'+
+        '<td><button class="btn-blue btn-sm" onclick="prCfgSave('+i+',\''+esc(u.email)+'\')">Save</button></td></tr>';
+    }).join('')+'</tbody></table>';
+  }).catch(function(){});
+}
+function prCfgSave(i,email){
+  api('own.listing.cfg',{email:email,enabled:$('pc-en'+i).value==='1',count:Number($('pc-n'+i).value),territory:$('pc-t'+i).value}).then(function(){ toast('Saved. Takes effect with the next daily list.'); });
 }
 function prRun(){
   var b=$('pr-go'); b.disabled=true; b.textContent='Searching... (up to a minute)';
@@ -3616,6 +3653,7 @@ function fillModal(b, progressTxt){
   lScriptButtons(b);
   ['straight','expert','gatekeeper'].forEach(function(x){ var b2=$('sp-'+x); if(b2) b2.classList.toggle('on', x===SCRIPT_MODE); });
   $('p-script').textContent=buildScript(b);
+  lBriefShow(b);
   $('p-vm').textContent=buildVM(b);
   $('p-objs').innerHTML = isListing(b) ? oaRender(b,'cold',true) : OBJECTIONS().map(function(o){
     return '<div class="obj" onclick="this.classList.toggle(\'open\')"><b>'+esc(o.l)+'</b><div class="r">'+esc(o.r)+'</div></div>';
@@ -3737,7 +3775,7 @@ function logOutcome(out){
     if (out==='closed'){ chime(); confetti(); toast('🏆 CLOSED. Ty just got the good news.',true); }
     else if (out==='meeting'){ chime(); confetti(); toast('🎉 Meeting '+(isOwner()?'':'with Ty ')+'booked for '+(b.name||'them')+'.',true); }
     else { tick(); toast(out.replace(/_/g,' ')+' logged.',true); }
-    refresh();
+    refresh(); if(LISTMETA.mode==='listing') deskLoad();
     if (b.src==='assigned') checkAssigned();
     if (LISTMETA.mode==='listing') lRender();
   }).catch(function(e){ toast(e.message); });
@@ -4576,7 +4614,28 @@ var LP_PROGRAMS=['HomeAdvisor','Angi','Thumbtack','Porch','Networx','Bark','Houz
 function isListing(b){ return !!((b&&b.src==='listing')||LISTMETA.mode==='listing'); }
 function lProg(b){ return (b&&b.platform)||'HomeAdvisor'; }
 function lIndustry(b){ return (b&&b.industry)||LISTMETA.industry||''; }
-function lJob(b){ return IDEAL_JOBS[lIndustry(b)]||'big, profitable job'; }
+var JOBS_LC={roofing:'full roof replacement',plumbing:'repipe or water heater install','air conditioning':'full AC system replacement',hvac:'full AC system replacement',electrician:'panel upgrade',pavers:'full paver driveway','pool service':'pump and equipment replacement','screen enclosure':'full screen enclosure','pressure washing':'whole-house wash and paver sealing',landscaping:'full landscape install','pest control':'annual pest contract',painting:'full exterior repaint',fencing:'full backyard fence',flooring:'whole-house flooring job',remodeling:'kitchen or bath remodel',concrete:'new driveway pour','tree service':'large tree removal','garage door':'new garage door install',gutters:'whole-house gutter replacement'};
+/* "flex segment expertise": one line that shows we know their trade */
+var FLEX={roofing:'With roofers, the money is in full replacements and insurance jobs, not $300 patch calls. When a storm rolls through, the roofers on top of the Google map get the phone calls first.',
+ plumbing:'With plumbers, the emergency calls go to whoever is in the top three on the map, and those callers don’t shop around. They just want someone there today.',
+ 'air conditioning':'With AC companies, when a system dies in July the homeowner calls the first company they see on their phone. That’s the call we put you in front of.',
+ electrician:'With electricians, panel upgrades, generators and EV chargers are the jobs that pay, and people search for those by name on Google.',
+ pavers:'With paver companies, people search with photos in mind. A Google profile full of fresh driveway and pool deck photos sells the job before you show up.',
+ 'pool service':'With pool companies, a route customer is worth thousands a year. One steady weekly customer pays for a month of marketing.',
+ 'screen enclosure':'With screen enclosure companies, the jobs are big tickets and the homeowner checks reviews and photos hard before calling.',
+ 'pressure washing':'With pressure washing, the profitable work is roof, house and paver sealing packages, and those people search on Google, not on lead sites.',
+ landscaping:'With landscapers, installs and recurring maintenance are where the margin is, and people look at photos and reviews before they call.',
+ 'pest control':'With pest control, every new customer can turn into a yearly contract, so each call off Google is worth far more than one visit.',
+ painting:'With painters, full exteriors and repaints are the jobs that pay, and homeowners pick from the top few profiles with real photos.',
+ fencing:'With fence companies, full backyard installs are the jobs you want, and people compare two or three profiles on Google before calling.',
+ flooring:'With flooring, whole-house jobs come from people who saw your work in photos and reviews first.',
+ remodeling:'With remodelers, kitchen and bath jobs come from trust: reviews, photos and showing up on Google when they search.',
+ concrete:'With concrete, driveways and patios are what pay, and homeowners call whoever looks established on the map.',
+ 'tree service':'With tree services, storm and removal calls go to whoever is on top of the map that day.',
+ 'garage door':'With garage door companies, a broken door is an emergency call, and those go to the top three on Google.',
+ gutters:'With gutter companies, full replacements and guards are the jobs that pay, and they come from Google searches after a heavy rain.'};
+function lFlex(b){ return FLEX[String(lIndustry(b)).toLowerCase()]||''; }
+function lJob(b){ return IDEAL_JOBS[lIndustry(b)]||JOBS_LC[String(lIndustry(b)).toLowerCase()]||'big, profitable job'; }
 function lSeg(b){
   var n=LISTMETA.noun||'contractor';
   return /y$/.test(n)&&!/ey$/.test(n)?n.replace(/y$/,'ies'):(/s$/.test(n)?n:n+'s');
@@ -4596,6 +4655,31 @@ function lSetProgram(v){
   $('p-script').textContent=buildScript(b); $('p-vm').textContent=buildVM(b);
   $('p-objs').innerHTML=oaRender(b,'cold',true); lRender();
 }
+/* lead-specific angle from what we know about them */
+function lHook(b){
+  var r=Number(b.rating)||0, n=Number(b.reviews), city=lCity(b), biz=b.name||'your business', P=(b.platforms||[b.platform]).filter(Boolean);
+  if(!P.length) P=['HomeAdvisor'];
+  if(n<0||isNaN(n)) return 'I looked for '+biz+' on Google Maps before I called and had a hard time finding you, which usually means the people searching in '+city+' can’t find you either.';
+  if(n>=50&&r>=4.5) return 'I pulled you up before I called. '+n+' Google reviews at '+r+' stars, so your reputation is not the problem. The problem is you’re still paying '+P[0]+' for leads that should be finding you on Google.';
+  if(n<20) return 'I pulled you up before I called. You’ve got '+n+' Google review'+(n===1?'':'s')+', and the '+lSeg(b)+' at the top of the map in '+city+' usually have a lot more. That gap is a big part of why you’re buying leads.';
+  if(r&&r<4.3) return 'I pulled you up before I called. You’re at '+r+' stars on Google, and a few fresh reviews with replies would move that fast.';
+  if(P.length>1) return 'I noticed you’re on '+P.join(' and ')+'. That’s two programs selling you the same kind of shared leads.';
+  return 'I pulled you up on Google before I called. You’ve got '+n+' reviews at '+r+' stars, so the work is good. It’s about getting found before people go to '+P[0]+'.';
+}
+function lBrief(b){
+  var r=Number(b.rating)||0, n=Number(b.reviews), P=(b.platforms||[b.platform]).filter(Boolean), out=[];
+  out.push(b.owner?'Ask for <b>'+esc(b.owner)+'</b>'+(b.ownerSrc?' (from their '+esc(b.ownerSrc)+')':''):'No owner name yet. Ask the gatekeeper for it and log it.');
+  out.push('Paying for leads on <b>'+esc(P.join(' + ')||'HomeAdvisor')+'</b>'+(P.length>1?': two programs, more spend, stronger pain.':'.'));
+  out.push(n>=0&&!isNaN(n)?'Google: <b>'+n+' reviews'+(r?' at '+r+'★':'')+'</b>'+(n<20?' (thin: lead with reviews and the profile)':n>=50&&r>=4.5?' (strong: lead with visibility)':''):'Google: <b>no profile matched</b> (may not show on Maps at all).');
+  out.push(b.website?'Website: <a href="'+esc(b.website)+'" target="_blank" rel="noopener">'+esc(String(b.website).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,''))+'</a>':'Website: <b>none found</b> (Growth package with a new site fits).');
+  var fit=!b.website?'Growth $1,250 (new site)':(n<20||!r)?'Google profile + SEO $500':'Google profile + SEO $500, upsell social at $750';
+  out.push('Best fit: <b>'+fit+'</b>');
+  out.push('Hook: “'+esc(lHook(b))+'”');
+  var q=encodeURIComponent((LISTMETA.noun||'contractor')+' '+lCity(b)+' '+(TERR.state||'FL'));
+  out.push('<a href="https://www.google.com/maps/search/'+q+'" target="_blank" rel="noopener">Check their Maps rank</a> (Merchynt panel shows position and leads lost) · <a href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener">Who’s on top</a>');
+  return '<b class="bh">Pre-call brief: '+esc(b.name||'')+'</b><ul><li>'+out.join('</li><li>')+'</li></ul>';
+}
+function lBriefShow(b){ var e=$('p-brief'); if(!e) return; if(isListing(b)){ e.innerHTML=lBrief(b); e.style.display='block'; } else { e.style.display='none'; } }
 function buildListingScript(b){
   var me=BOOT.user.name, first=me.split(' ')[0], prog=lProg(b), seg=lSeg(b), job=lJob(b), city=lCity(b), biz=b.name||'the business';
   var who=lWho(), own=String(b.owner||b.contact||'').trim(), ownFirst=own.split(' ')[0];
@@ -4622,12 +4706,12 @@ function buildListingScript(b){
       'COMMITMENT: "'+(isOwner()?'I’m going to do about 45 minutes of research on your business, market and competition before we meet.':'Ty does about 45 minutes of research on your business, market and competition before you meet.')+' Just like you, we work by appointment, so if anything comes up and you can’t be at a computer at [time], give us a courtesy call and we’ll do the same. Fair?"\n\n'+
       '"Perfect. Again, I’m '+me+' with Burket Web Design, and I look forward to it. I know you’ll be impressed."';
   }
-  return (own?'ASK FOR '+own.toUpperCase()+(b.ownerSrc?' (owner, from their '+b.ownerSrc+')':'')+'\n\n"Hi, is this '+ownFirst+'?" (Yes:) "':'"')+'Hey'+(own?' '+ownFirst:'')+', this is '+first+'. I was reaching out in reference to the '+prog+' profile you have for '+biz+'." (Wait for them to acknowledge.)\n\n'+
+  return (own?'ASK FOR '+own.toUpperCase()+(b.ownerSrc?' (owner, from their '+b.ownerSrc+')':'')+'\n\n"Hi, is this '+ownFirst+'?" (Yes:) "':'"')+'Hey'+(own?' '+ownFirst:'')+', this is '+first+'. I was reaching out in reference to the '+prog+' profile you have for '+biz+'." (Wait for them to acknowledge.)\n\n'+'YOUR HOOK FOR THIS ONE: "'+lHook(b)+'"\n\n'+
     '"Yes, and just to clarify, I’m not with '+prog+'. I work directly with '+seg+' that have used that program. What we do is completely different. We don’t think you should have to chase after a name and number you paid for that will probably never answer the phone. I can briefly explain what we do, and if it piques your interest, we set up another time to talk. Is that fair?"\n\n'+
     'ELEVATOR PITCH: "The challenge I hear from other owners with '+prog+' is the same name and number gets sold to you and five other '+seg+', and if you’re not the first to call, they never answer. Or if they do, they’re tire kickers worried about price, not the quality of your work. Then you waste time disputing charges. Is that what’s happening to you, or something different?"\n\n'+
     '   IF "YEAH, PRETTY MUCH": "If you don’t mind me asking, out of every 10 leads you buy from them, how many actually turn into a job?"\n'+
     '   IF "MY LEADS ARE GREAT": "That’s great, keep doing it. A lot of people will never click on '+prog+' though. Out of every 10 leads you buy, how many turn into a job?" Then continue.\n\n'+
-    '"So what we do is cut out the middleman and drive direct calls to you from people in '+city+' who need a '+String(LISTMETA.noun||'contractor')+' right now. The leads are yours alone, not shared. Most of those searches happen on a phone, and those callers are far more likely to turn into a job."\n\n'+
+    '"So what we do is cut out the middleman and drive direct calls to you from people in '+city+' who need a '+String(LISTMETA.noun||'contractor')+' right now. The leads are yours alone, not shared. Most of those searches happen on a phone, and those callers are far more likely to turn into a job.'+(lFlex(b)?' '+lFlex(b):'')+'"\n\n'+
     '"And there’s no long contract. It’s month to month, so we have to earn it every month. I know you get calls all the time from people claiming they can do this or that, so I’m not going to ask you to take my word for it. All I want is a little time on your calendar when you’re in front of a computer so '+(isOwner()?'I':'we')+' can show you everything in detail."\n\n'+
     'BOOK THE WALKTHROUGH: "I know I caught you out of the blue. If you’re near a computer, pop open a browser and I can show you really quick." If not: "No worries. What’s the best time to be in front of a computer or tablet, later today or tomorrow?" (Book it with '+who+', then switch to "Qualify + set".)\n\n'+
     'IF THEY’RE READY NOW: "Most owners start right here. I can email the agreement and checkout while we’re talking and we start this week." (Close tab.)';
@@ -4708,15 +4792,37 @@ function oaMode(m){
   if($('callmodal').classList.contains('show')) $('p-objs').innerHTML=oaRender(b,m,true);
   if($('l-oa')) $('l-oa').innerHTML=oaRender(b,m);
 }
+/* ---- The desk: road to the MRR goal + today's numbers ---- */
+function deskLoad(){
+  var el=$('desk'); if(!el||!isOwner()) return;
+  api('desk.stats').then(function(d){
+    var goal=d.goal||12000, price=d.price||500, left=Math.max(0,goal-d.mrr), need=Math.ceil(left/price);
+    var end=new Date('2027-12-31T23:59:00'), start=new Date('2027-01-04T08:00:00'), now=new Date();
+    var weeks=Math.max(1,Math.round((end-Math.max(now,start))/6048e5)), perWk=need/weeks;
+    var meetWk=Math.max(1,Math.ceil(perWk*3)), meetDay=meetWk/5, convDay=Math.max(6,Math.ceil(meetDay*6)), dialGoal=50;
+    var pct=Math.min(100,Math.round(d.mrr/goal*100));
+    function t(lab,v,g){ var p=g?Math.min(100,Math.round(v/g*100)):0; return '<div class="dk-t'+(g&&v>=g?' hit':'')+'"><div class="dk-l">'+lab+'</div><b>'+v+(g?'<span> / '+g+'</span>':'')+'</b>'+(g?'<div class="dk-m"><i style="width:'+p+'%"></i></div>':'')+'</div>'; }
+    var pre=now<start?'Dialing starts Monday, January 4. ':'';
+    el.innerHTML='<div class="dk-top"><div style="flex:1;min-width:260px"><div class="dk-k">Road to '+money(goal)+' MRR · by Dec 31, 2027</div>'+
+      '<div class="dk-big">'+money(d.mrr)+'<small> / '+money(goal)+' a month</small></div>'+
+      '<div class="dk-bar"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="dk-sub">'+pre+'<b>'+need+' more client'+(need===1?'':'s')+' at '+money(price)+'/mo</b> · '+weeks+' weeks left · one new client every '+(perWk>0?Math.max(1,Math.round(7/perWk)):'-')+' days'+(d.won?' · '+d.won+' signed in 2027':'')+'</div></div>'+
+      '<div style="text-align:right"><button class="btn-go" onclick="lStart()">&#9889; Start calling</button>'+(d.due?'<div class="dk-sub" style="margin-top:6px">&#128222; '+d.due+' callback'+(d.due===1?'':'s')+' due</div>':'')+'</div></div>'+
+      '<div class="dk-tiles">'+t('Dials today',d.day.dials,dialGoal)+t('Conversations',d.day.convos,convDay)+t('Meetings today',d.day.meetings,Math.ceil(meetDay))+t('Meetings this week',d.wk.meetings,meetWk)+t('Closed this week',d.wk.closed,Math.max(1,Math.ceil(perWk)))+'</div>'+
+      '<div class="dk-plan">The math: '+dialGoal+' dials a day → '+convDay+' owner conversations → '+meetWk+' walkthroughs a week → about 1 in 3 closes → '+(Math.round(perWk*10)/10)+' new clients a week. Hit the dial number every day and the rest follows.</div>';
+    el.style.display='block';
+  }).catch(function(){});
+}
 var LT=null;
 function lInit(){
+  deskLoad();
   $('lt-date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
   if(LISTMETA.mode==='listing' && LISTMETA.date===todayKey() && LIST.length){ lRender(); lHeader(); }
   api('listing.today').then(function(d){
-    if(d.rec){ lAdopt(d.rec); if(!d.rec.enriched) lEnrich(); return; }
+    if(d.rec){ lAdopt(d.rec); if(!d.rec.enriched) lTopUp(d.rec,0); return; }
     $('l-rows').innerHTML='<tr><td colspan="6"><div class="empty"><span class="live-dot"></span> Building today’s 25: searching HomeAdvisor, Angi and Thumbtack in your territory, matching each business on Google, checking their website and looking up the owner. About a minute.</div></td></tr>';
-    $('lt-title').textContent='Building today’s 25...';
-    return api('listing.today',{build:true}).then(function(r){ if(r.rec){ lAdopt(r.rec); lEnrich(); } });
+    $('lt-title').textContent='Building today’s list...';
+    return api('listing.today',{build:true}).then(function(r){ if(r.rec){ lAdopt(r.rec); lTopUp(r.rec,0); } });
   }).catch(function(e){ $('l-rows').innerHTML='<tr><td colspan="6"><div class="empty">'+esc(e.message)+'</div></td></tr>'; });
   $('l-oa').innerHTML=oaRender(LIST[0]&&isListing(LIST[0])?LIST[0]:{platform:'HomeAdvisor'},OA_M);
 }
@@ -4740,14 +4846,22 @@ function lHeader(){
   $('lt-acts').innerHTML='<button class="btn-go" onclick="lStart()">&#9889; Start calling</button>'+(isOwner()?'<div class="row" style="gap:6px;margin-top:8px;justify-content:flex-end"><select id="lt-ind" style="max-width:150px"><option value="">Next industry</option>'+['roofing','plumbing','air conditioning','electrician','pavers','pool service','screen enclosure','pressure washing','landscaping','pest control','painting','fencing','flooring','remodeling','concrete','tree service','garage door','gutters'].map(function(x){return '<option>'+x+'</option>';}).join('')+'</select><select id="lt-terr" style="max-width:130px"><option value="">My territory</option><option value="FLS">SW &amp; South FL</option><option value="FLN">North FL</option><option value="PA">Pennsylvania</option></select><button class="hbtn" onclick="lRebuild()">&#8635; Rebuild</button></div>':'');
   var left=LIST.filter(function(b){return !b.status;}).length, p=$('navLcPill'); p.style.display=left?'inline-block':'none'; p.textContent=left;
 }
+/* a big list (50) takes more than one 60-second pass: keep topping up, then check websites and owners */
+function lTopUp(rec,n){
+  if(rec && rec.list.length < (rec.target||25) && n < 2){
+    $('lt-sub').innerHTML='<span class="live-dot"></span> '+rec.list.length+' of '+rec.target+' found. Searching more towns...';
+    return api('listing.today',{more:true}).then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); if(r.built&&r.built.count>rec.list.length) return lTopUp(r.rec,n+1); } lEnrich(); }).catch(function(){ lEnrich(); });
+  }
+  lEnrich();
+}
 function lEnrich(){
   $('lt-sub').innerHTML='<span class="live-dot"></span> Checking each website and looking up owner names...';
   api('listing.enrich').then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); toast('Today\u2019s '+r.rec.list.length+' are ready, '+r.rec.list.filter(function(b){return b.owner;}).length+' with the owner\u2019s name.'); } }).catch(function(){ lHeader(); });
 }
 function lRebuild(){
-  if(!confirm('Replace today’s list with a fresh 25? Uses about 12 to 24 searches.')) return;
+  if(!confirm('Replace today’s list with a fresh one? Uses about 20 to 40 searches.')) return;
   $('lt-title').textContent='Rebuilding...';
-  api('listing.today',{force:true,industry:$('lt-ind').value,territory:$('lt-terr').value}).then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); lEnrich(); } }).catch(function(e){ alert(e.message); lHeader(); });
+  api('listing.today',{force:true,industry:$('lt-ind').value,territory:$('lt-terr').value}).then(function(r){ if(r.rec){ LISTMETA.date=''; lAdopt(r.rec); lTopUp(r.rec,0); } }).catch(function(e){ alert(e.message); lHeader(); });
 }
 function srcCell(b){
   var P=b.profiles||{}, names={HomeAdvisor:'HomeAdvisor',Angi:'Angi',Thumbtack:'Thumbtack',LSA:'Google Guaranteed',GoogleAds:'Google Ads'};
