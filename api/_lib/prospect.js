@@ -190,23 +190,34 @@ async function findOwner(b, slugName) {
   return null;
 }
 
+async function listingCfg(email) {
+  let all = {}; try { all = JSON.parse(((await sql`SELECT v FROM kv WHERE k='listing_cfg'`)[0] || {}).v || '{}'); } catch (e) {}
+  return Object.assign({ count: 25, enabled: true, territory: '' }, all[email] || {});
+}
 async function runDaily(rep, opts) {
   opts = opts || {};
   const t0 = Date.now(), budget = 46000;
+  const cfg = await listingCfg(rep.email);
+  if (cfg.territory && !opts.keepTerritory) rep = Object.assign({}, rep, { territory: cfg.territory });
+  const todayKey = new Date().toLocaleString('en-CA', { timeZone: 'America/New_York' }).slice(0, 10);
+  let prev = null;
+  if (opts.more) { try { prev = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${'listing_daily_' + rep.email}`)[0] || {}).v || 'null'); } catch (e) {} if (!prev || prev.date !== todayKey) prev = null; }
+  if (prev && prev.territory) rep = Object.assign({}, rep, { territory: prev.territory });
   const terr = C.territoryFor(rep), st = STATE[terr] || 'FL', towns = TOWNS[terr] || TOWNS.FL;
   const rk = 'daily_rot_' + rep.email;
   let rot = { i: Math.floor(Math.random() * INDUSTRIES.length), t: 0 }; try { const v = (await sql`SELECT v FROM kv WHERE k=${rk}`)[0]; if (v) rot = JSON.parse(v.v); } catch (e) {}
-  const industry = opts.industry || INDUSTRIES[rot.i % INDUSTRIES.length];
-  const target = 25; const used = []; const cands = []; const seen = {}; let searches = 0; const errors = [];
+  const industry = prev ? prev.industry : (opts.industry || INDUSTRIES[rot.i % INDUSTRIES.length]);
+  const target = Math.max(5, Math.min(60, Number(opts.target || (prev && prev.target) || cfg.count) || 25)); const used = []; const cands = []; const seen = {}; let searches = 0; const errors = [];
   /* skip list: anyone already called, DNC, clients, marked not-on-platform, or handed out in the last 30 days */
   const skip = {};
   (await sql`SELECT DISTINCT phone FROM dnc`).forEach(r => skip[r.phone] = 1);
   (await sql`SELECT phone FROM clients WHERE phone <> ''`).forEach(r => skip[r.phone] = 1);
   (await sql`SELECT phone FROM lp_check WHERE none`).forEach(r => skip[r.phone] = 1);
   try { JSON.parse(((await sql`SELECT v FROM kv WHERE k='daily_given'`)[0] || {}).v || '[]').forEach(p => skip[p] = 1); } catch (e) {}
-  const out = [];
-  let ti = rot.t;
-  while (out.length < target + 7 && used.length < Math.min(12, towns.length) && Date.now() - t0 < budget - 12000) {
+  const out = prev ? prev.list.slice() : [];
+  if (prev) prev.list.forEach(b => skip[b.phone] = 1);
+  let ti = prev && prev.ti != null ? prev.ti : rot.t; const used0 = prev ? (prev.towns || []).slice() : [];
+  while (out.length < target + 7 && used0.length + used.length < towns.length && Date.now() - t0 < budget - 12000) {
     const batch = [towns[ti % towns.length], towns[(ti + 1) % towns.length], towns[(ti + 2) % towns.length]]; ti += 3; used.push(...batch);
     const jobs = [];
     batch.forEach(town => {
@@ -232,12 +243,12 @@ async function runDaily(rep, opts) {
     for (let i = out.length - 1; i >= 0; i--) if (called[out[i].phone]) out.splice(i, 1);
   }
   const final = out.slice(0, target + 7);
-  final.forEach(b => { const by = String(b.slug || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){1,2})$/i); const n = by && personName(by[1].replace(/\b\w/g, x => x.toUpperCase()).split(' ').slice(0, 2).join(' ')); if (n) { b.owner = n; b.ownerSrc = 'listing profile'; } });
-  const list = final.map(b => ({ name: b.name, phone: b.phone, town: b.town, addr: b.addr || '', website: b.website || '', rating: b.rating || 0, reviews: b.reviews == null ? -1 : b.reviews, maps: b.maps || '',
+  final.forEach(b => { if (b.slug === undefined) return; const by = String(b.slug || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){1,2})$/i); const n = by && personName(by[1].replace(/\b\w/g, x => x.toUpperCase()).split(' ').slice(0, 2).join(' ')); if (n) { b.owner = n; b.ownerSrc = 'listing profile'; } });
+  const list = final.map(b => b.src === 'listing' ? b : ({ name: b.name, phone: b.phone, town: b.town, addr: b.addr || '', website: b.website || '', rating: b.rating || 0, reviews: b.reviews == null ? -1 : b.reviews, maps: b.maps || '',
     industry, src: 'listing', platform: b.platforms[0], platforms: b.platforms, profiles: b.urls, owner: b.owner || '', ownerSrc: b.ownerSrc || '', contact: b.owner || '',
     vcheck: b.vcheck || '', vnote: b.vnote || '', status: '', note: '' }));
   const today = new Date().toLocaleString('en-CA', { timeZone: 'America/New_York' }).slice(0, 10);
-  const rec = { date: today, at: new Date().toISOString(), industry, towns: used, territory: terr, searches, list, enriched: false };
+  const rec = { date: today, at: prev ? prev.at : new Date().toISOString(), industry, towns: used0.concat(used), territory: terr, searches: searches + (prev ? prev.searches || 0 : 0), list, enriched: false, target, ti };
   await sql`INSERT INTO kv (k, v) VALUES (${'listing_daily_' + rep.email}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   for (const b of list) {
     const plats = b.platforms.filter(p => ['HomeAdvisor', 'Angi', 'Thumbtack'].includes(p)).join(',');
@@ -248,8 +259,8 @@ async function runDaily(rep, opts) {
     const nx = list.map(b => b.phone).concat(given).slice(0, 3000);
     await sql`INSERT INTO kv (k, v) VALUES ('daily_given', ${JSON.stringify(nx)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   } catch (e) {}
-  if (!opts.industry) await sql`INSERT INTO kv (k, v) VALUES (${rk}, ${JSON.stringify({ i: rot.i + 1, t: ti })}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
-  return { rep: rep.email, industry, towns: used, searches, found: cands.length, count: list.length, owners: list.filter(b => b.owner).length, ms: Date.now() - t0, errors: errors.slice(0, 2) };
+  if (!opts.industry) await sql`INSERT INTO kv (k, v) VALUES (${rk}, ${JSON.stringify({ i: prev ? rot.i : rot.i + 1, t: ti })}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
+  return { rep: rep.email, industry, towns: used, searches, found: cands.length, count: list.length, target, short: list.length < target, owners: list.filter(b => b.owner).length, ms: Date.now() - t0, errors: errors.slice(0, 2) };
 }
 async function lowCheck() {
   const a = await serpAccount().catch(() => null); if (!a) return null;
@@ -265,7 +276,8 @@ async function lowCheck() {
   return { left, per };
 }
 async function dailyReps() {
-  return sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND pass <> '' ORDER BY role DESC`;
+  const rows = await sql`SELECT email, name, role, COALESCE(territory,'') AS territory FROM users WHERE COALESCE(active,1)=1 AND pass <> '' ORDER BY role DESC`;
+  const out = []; for (const r of rows) { if ((await listingCfg(r.email)).enabled) out.push(r); } return out;
 }
 /* second pass (own 60s window): confirm each business on its website, find the owner, trim to 25 */
 async function enrichDaily(email) {
@@ -297,12 +309,13 @@ async function enrichDaily(email) {
     return b;
   }));
   const rank = { phone: 0, name: 1, nosite: 2, unreachable: 3 };
-  rec.list = done.filter(Boolean).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || rank[a.vcheck] - rank[b.vcheck]).slice(0, 25);
+  rec.list = done.filter(Boolean).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || rank[a.vcheck] - rank[b.vcheck]).slice(0, rec.target || 25);
   rec.enriched = true;
   await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   return rec;
 }
 module.exports.enrichDaily = enrichDaily;
+module.exports.listingCfg = listingCfg;
 module.exports.runDaily = runDaily;
 module.exports.lowCheck = lowCheck;
 module.exports.dailyReps = dailyReps;
