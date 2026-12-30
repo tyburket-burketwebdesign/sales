@@ -177,6 +177,74 @@ function ownerIn(html) {
   for (const rx of OWNER_RX) { const re = new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g'); let m; while ((m = re.exec(text))) { const n = personName(m[1]); if (n && !NOT_NAMES.test(n)) return n; } }
   return '';
 }
+/* first-name patterns ("Hi, I'm Mike, the owner") are good enough for the opener */
+const FIRST_RX = [
+  /(?:my name is|i'?m|i am)\s+([A-Z][a-z]{2,14})(?:\s+[A-Z][a-zA-Z'\-]+)?[^.]{0,60}?\b(?:owner|founder|own and operate|started)/,
+  /\bowner\s*(?:\/\s*operator)?\s*[:,\-–]\s*([A-Z][a-z]{2,14})\b/
+];
+const FIRST_STOP = /^(Our|The|Your|This|Call|Contact|Home|About|Free|Licensed|Local|Family|Florida|Here|Not|Proud|Owner|Founder)$/;
+function firstIn(html) {
+  if (!html) return '';
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ');
+  for (const rx of FIRST_RX) { const m = text.match(rx); if (m && !FIRST_STOP.test(m[1]) && !STOPW.has(m[1].toLowerCase())) return m[1]; }
+  return '';
+}
+/* industry fit: business name or their own website talks about the trade */
+const IND_KW = { roofing: /roof/i, plumbing: /plumb|drain|water heater|sewer/i, 'air conditioning': /\bac\b|a\/c|air cond|hvac|heating|cooling|air\b/i, electrician: /electric/i,
+  pavers: /paver|hardscap|brick|patio/i, 'pool service': /pool/i, 'screen enclosure': /screen|enclosure|lanai|aluminum/i, 'pressure washing': /pressure|power ?wash|soft ?wash|exterior clean|roof clean|\bwash/i,
+  landscaping: /landscap|lawn|sod|yard/i, 'pest control': /pest|termite|exterminat|bug/i, painting: /paint/i, fencing: /fenc/i, flooring: /floor|tile|carpet|hardwood/i,
+  remodeling: /remodel|renovat|kitchen|bath|construct/i, concrete: /concrete|cement|slab|driveway/i, 'tree service': /tree|arbor|stump/i, 'garage door': /garage/i, gutters: /gutter/i };
+function indFit(industry, name, html) {
+  const rx = IND_KW[String(industry || '').toLowerCase()]; if (!rx) return true;
+  if (rx.test(name || '')) return true;
+  if (!html) return null;
+  const t = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  const g = new RegExp(rx.source, 'gi'); return (t.match(g) || []).length >= 3;
+}
+/* Florida Sunbiz: officers / managers of the LLC or corporation (free public record) */
+const SB_TITLES = ['OWNER', 'P', 'PRES', 'PRESIDENT', 'CEO', 'MGR', 'MGRM', 'AMBR', 'MBR', 'MANAGER', 'MEMBER', 'D', 'DIRECTOR', 'VP', 'T', 'S', 'AR'];
+const sbNorm = s => String(s || '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9 ]+/g, '').replace(/\b(THE|LLC|L L C|INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|PA|LTD)\b/g, '').replace(/\s+/g, '');
+const sbText = h => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/[ \t]+/g, ' ');
+function sbPerson(last, first) {
+  if (!last || !first || /\b(LLC|INC|CORP|SERVICES|AGENT|COMPANY|GROUP|REGISTERED)\b/i.test(last + ' ' + first)) return '';
+  const cap = w => w.toLowerCase().replace(/(^|[\s'\-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  const f = first.trim().split(/\s+/)[0];
+  return personName(cap(f) + ' ' + cap(last.trim())) || '';
+}
+async function sunbizOwner(bizName) {
+  const q = String(bizName || '').replace(/^the\s+/i, '').replace(/[,.]?\s*\b(llc|inc|corp|co)\b\.?/gi, '').replace(/[^A-Za-z0-9 &'\-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (q.length < 4) return null;
+  const list = await C.fetchQuick('https://search.sunbiz.org/Inquiry/CorporationSearch/SearchResults?inquiryType=EntityName&searchTerm=' + encodeURIComponent(q), 6000);
+  if (!list) return null;
+  const want = sbNorm(q); let hit = null;
+  const re = /<a href="([^"]*SearchResultDetail[^"]*)"[^>]*>([^<]+)<\/a>[\s\S]*?<td[^>]*>[^<]*<\/td>\s*<td[^>]*>([^<]*)<\/td>/gi; let m;
+  while ((m = re.exec(list))) {
+    const nm = sbNorm(m[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'")), active = /active/i.test(m[3]) && !/inact/i.test(m[3]);
+    if (nm === want || (want.length >= 10 && nm.startsWith(want))) { if (active) { hit = m[1]; break; } if (!hit) hit = m[1]; }
+  }
+  if (!hit) return null;
+  const url = (hit.startsWith('http') ? '' : 'https://search.sunbiz.org') + hit.replace(/&amp;/g, '&');
+  const t = sbText(await C.fetchQuick(url, 6000)); if (!t) return null;
+  const people = []; const pr = /Title\s+([A-Z ,]{1,20}?)\s*\n\s*\n?\s*([A-Z][A-Z'\-]+(?: [A-Z][A-Z'\-]+)?),\s*([A-Z][A-Z'\- ]+)/g; let x;
+  while ((x = pr.exec(t))) { const n = sbPerson(x[2], x[3]); if (n) people.push({ n, t: x[1].trim().split(/[ ,]+/)[0] }); }
+  people.sort((a, b) => (SB_TITLES.indexOf(a.t) + 99) % 99 - (SB_TITLES.indexOf(b.t) + 99) % 99);
+  if (people.length) return { name: people[0].n, src: 'Florida Sunbiz (' + people[0].t + ')' };
+  const ag = t.match(/Registered Agent Name\s*&\s*Address\s*\n\s*([A-Z][A-Z'\-]+(?: [A-Z][A-Z'\-]+)?),\s*([A-Z][A-Z'\- ]+)/);
+  const an = ag && sbPerson(ag[1], ag[2]);
+  return an ? { name: an, src: 'Florida Sunbiz (registered agent)' } : null;
+}
+/* on demand, one search: "Business" owner on Google (LinkedIn titles, news, about snippets) */
+async function googleOwner(b) {
+  const j = await serp({ engine: 'google', q: '"' + String(b.name || '').replace(/"/g, '') + '" ' + String(b.town || '').replace(/,.*$/, '') + ' owner', num: 10 });
+  const rows = (j.organic_results || []).map(r => (r.title || '') + ' — ' + (r.snippet || ''));
+  if (j.knowledge_graph) rows.unshift(JSON.stringify(j.knowledge_graph));
+  for (const r of rows) {
+    const li = r.match(/^([A-Z][a-z]+(?: [A-Z]\.)? [A-Z][a-zA-Z'\-]+)\s*[-–|]\s*(?:Owner|Founder|President|CEO|Co-Owner|Owner\/Operator)/);
+    if (li && personName(li[1])) return { name: personName(li[1]), src: 'Google search' };
+    const n = ownerIn(r.replace(/"/g, ' ')); if (n) return { name: n, src: 'Google search' };
+  }
+  return null;
+}
 async function findOwner(b, slugName) {
   const by = String(slugName || '').match(/\bby\s+([a-z]+(?:\s[a-z]+){0,2})$/i);
   if (by) return { name: by[1].replace(/\b\w/g, x => x.toUpperCase()), src: 'listing profile' };
@@ -280,42 +348,56 @@ async function dailyReps() {
   const out = []; for (const r of rows) { if ((await listingCfg(r.email)).enabled) out.push(r); } return out;
 }
 /* second pass (own 60s window): confirm each business on its website, find the owner, trim to 25 */
-async function enrichDaily(email) {
+async function enrichDaily(email, opts) {
   const k = 'listing_daily_' + email;
   const rec = JSON.parse(((await sql`SELECT v FROM kv WHERE k=${k}`)[0] || {}).v || 'null');
   if (!rec) return rec;
   rec.list.forEach(b => { if (b.owner && !personName(b.owner)) { b.owner = ''; b.ownerSrc = ''; b.contact = ''; } });
-  if (rec.enriched) { await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`; return rec; }
+  if (rec.enriched && !(opts && opts.force)) { await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`; return rec; }
   const digits = x => String(x || '').replace(/\D/g, '');
+  const FL = rec.territory === 'FLS' || rec.territory === 'FLN' || rec.territory === 'FL';
   const done = await Promise.all(rec.list.map(async b => {
-    if (!b.website) return Object.assign(b, { vcheck: 'nosite', vnote: 'No website: confirm the name when they answer' });
+    let home = '';
+    const owner = async (pages) => {
+      if (b.owner) return;
+      for (const [h, src] of pages) { const n = ownerIn(h); if (n) { b.owner = n; b.ownerSrc = src; b.contact = n; return; } }
+      for (const [h, src] of pages) { const n = firstIn(h); if (n) { b.owner = n; b.ownerSrc = src; b.contact = n; b.ownerFirst = true; break; } }
+      /* a full name from the state record beats a first name from the site */
+      if ((!b.owner || b.ownerFirst) && FL) { const s2 = await sunbizOwner(b.name).catch(() => null); if (s2 && (!b.owner || s2.name.split(' ')[0] === b.owner)) { b.owner = s2.name; b.ownerSrc = s2.src; b.contact = s2.name; b.ownerFirst = false; } }
+    };
+    if (!b.website) { Object.assign(b, { vcheck: 'nosite', vnote: 'No website: confirm the name when they answer' }); await owner([]); b.fit = indFit(rec.industry, b.name, ''); return b; }
     const base = (/^https?:/.test(b.website) ? b.website : 'https://' + b.website).replace(/\/+$/, '');
-    const home = await C.fetchQuick(base, 5000);
-    if (!home) return Object.assign(b, { vcheck: 'unreachable', vnote: 'Website did not load: confirm the name on the call' });
+    home = await C.fetchQuick(base, 5000);
+    if (!home) { Object.assign(b, { vcheck: 'unreachable', vnote: 'Website did not load: confirm the name on the call' }); await owner([]); b.fit = indFit(rec.industry, b.name, ''); return b; }
     const ph = digits(b.phone).slice(-10), page = digits(home);
     const nameHit = toks(b.name).filter(w => w.length > 3).some(w => home.toLowerCase().indexOf(w) > -1);
     if (ph && page.indexOf(ph) > -1) Object.assign(b, { vcheck: 'phone', vnote: 'Phone number confirmed on their own website' });
     else if (nameHit) Object.assign(b, { vcheck: 'name', vnote: 'Business name confirmed on their website' });
     else return null;
-    if (!b.owner) {
-      let n = ownerIn(home), src = 'website';
-      if (!n) {
-        const about = (String(home).match(/href=["']([^"']*(?:about|team|our-story|meet|owner)[^"']*)["']/i) || [])[1];
-        const url = about ? (/^https?:/.test(about) ? about : base + (about.startsWith('/') ? '' : '/') + about) : base + '/about';
-        n = ownerIn(await C.fetchQuick(url, 4500)); src = 'website about page';
-      }
-      if (n) { b.owner = n; b.ownerSrc = src; b.contact = n; }
+    b.fit = indFit(rec.industry, b.name, home);
+    const pages = [[home, 'website']];
+    if (!b.owner && !ownerIn(home)) {
+      const links = []; const lr = /href=["']([^"'#]*(?:about|team|our-story|meet|owner|who-we-are|contact)[^"'#]*)["']/gi; let lm;
+      while ((lm = lr.exec(home)) && links.length < 3) { const u = /^https?:/.test(lm[1]) ? lm[1] : base + (lm[1].startsWith('/') ? '' : '/') + lm[1]; if (links.indexOf(u) < 0 && u.indexOf(base.replace(/^https?:\/\/(www\.)?/, '')) > -1) links.push(u); }
+      if (!links.length) links.push(base + '/about');
+      (await Promise.all(links.map(u => C.fetchQuick(u, 4500)))).forEach(h => pages.push([h, 'website about page']));
     }
+    await owner(pages);
     return b;
   }));
   const rank = { phone: 0, name: 1, nosite: 2, unreachable: 3 };
-  rec.list = done.filter(Boolean).sort((a, b) => (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || rank[a.vcheck] - rank[b.vcheck]).slice(0, rec.target || 25);
+  /* on-trade first, then owner name, then how well we verified the number */
+  rec.list = done.filter(Boolean).sort((a, b) => (a.fit === false ? 1 : 0) - (b.fit === false ? 1 : 0) || (b.owner ? 1 : 0) - (a.owner ? 1 : 0) || rank[a.vcheck] - rank[b.vcheck]).slice(0, rec.target || 25);
   rec.enriched = true;
   await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`;
   return rec;
 }
 module.exports.enrichDaily = enrichDaily;
 module.exports.listingCfg = listingCfg;
+module.exports.sunbizOwner = sunbizOwner;
+module.exports.googleOwner = googleOwner;
+module.exports.ownerIn = ownerIn;
+module.exports.firstIn = firstIn;
 module.exports.runDaily = runDaily;
 module.exports.lowCheck = lowCheck;
 module.exports.dailyReps = dailyReps;
