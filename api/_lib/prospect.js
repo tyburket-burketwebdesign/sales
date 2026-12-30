@@ -243,6 +243,18 @@ async function googleOwner(b) {
     if (li && personName(li[1])) return { name: personName(li[1]), src: 'Google search' };
     const n = ownerIn(r.replace(/"/g, ' ')); if (n) return { name: n, src: 'Google search' };
   }
+  /* second try: the Florida state filing as Google shows it ("Title MGR DOE, JOHN") */
+  if (/^FL/.test(b.terr || 'FL')) {
+    const q = String(b.name || '').replace(/^the\s+/i, '').replace(/[,.]?\s*\b(llc|inc|corp)\b\.?/gi, '').replace(/"/g, '').trim();
+    const k = await serp({ engine: 'google', q: 'site:search.sunbiz.org "' + q + '"', num: 5 }).catch(() => ({}));
+    for (const r of (k.organic_results || [])) {
+      const t = (r.snippet || '') + ' ' + ((r.rich_snippet && JSON.stringify(r.rich_snippet)) || '');
+      const m = t.match(/Title\s+(MGR|AMBR|MBR|P|PRES|CEO|President|Manager|Member)\s+([A-Z][A-Z'\-]+),\s*([A-Z][A-Z'\-]+)/);
+      if (m) { const n = sbPerson(m[2], m[3]); if (n) return { name: n, src: 'Florida Sunbiz filing (' + m[1] + ')' }; }
+      const ag = t.match(/Registered Agent Name\s*&(?:amp;)?\s*Address\s+([A-Z][A-Z'\-]+),\s*([A-Z][A-Z'\-]+)/);
+      if (ag) { const n = sbPerson(ag[1], ag[2]); if (n) return { name: n, src: 'Florida Sunbiz filing (registered agent)' }; }
+    }
+  }
   return null;
 }
 async function findOwner(b, slugName) {
@@ -355,7 +367,8 @@ async function enrichDaily(email, opts) {
   rec.list.forEach(b => { if (b.owner && !personName(b.owner)) { b.owner = ''; b.ownerSrc = ''; b.contact = ''; } });
   if (rec.enriched && !(opts && opts.force)) { await sql`INSERT INTO kv (k, v) VALUES (${k}, ${JSON.stringify(rec)}) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`; return rec; }
   const digits = x => String(x || '').replace(/\D/g, '');
-  const FL = rec.territory === 'FLS' || rec.territory === 'FLN' || rec.territory === 'FL';
+  /* Sunbiz blocks server requests (Cloudflare), so state records are checked on demand through Google instead */
+  const FL = false;
   const done = await Promise.all(rec.list.map(async b => {
     let home = '';
     const owner = async (pages) => {
