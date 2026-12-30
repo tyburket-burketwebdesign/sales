@@ -4669,7 +4669,7 @@ function lHook(b){
 }
 function lBrief(b){
   var r=Number(b.rating)||0, n=Number(b.reviews), P=(b.platforms||[b.platform]).filter(Boolean), out=[];
-  out.push(b.owner?'Ask for <b>'+esc(b.owner)+'</b>'+(b.ownerSrc?' (from '+(/^(website|listing)/.test(b.ownerSrc)?'their ':'')+esc(b.ownerSrc)+')':''):'No owner name yet. <button class="btn-blue btn-sm" id="fo-btn" onclick="lFindOwner()">&#128269; Find the owner</button> <span class="hint" id="fo-msg">Checks Sunbiz, then one Google search.</span>');
+  out.push(b.owner?'Ask for <b>'+esc(b.owner)+'</b>'+(b.ownerSrc?' (from '+(/^(website|listing)/.test(b.ownerSrc)?'their ':'')+esc(b.ownerSrc)+')':''):'No owner name yet. <button class="btn-blue btn-sm" id="fo-btn" onclick="lFindOwner()">&#128269; Find the owner</button> <span class="hint" id="fo-msg">Uses 1 or 2 searches: Google, then the Florida state filing.</span>');
   out.push('Paying for leads on <b>'+esc(P.join(' + ')||'HomeAdvisor')+'</b>'+(P.length>1?': two programs, more spend, stronger pain.':'.'));
   out.push(n>=0&&!isNaN(n)?'Google: <b>'+n+' reviews'+(r?' at '+r+'★':'')+'</b>'+(n<20?' (thin: lead with reviews and the profile)':n>=50&&r>=4.5?' (strong: lead with visibility)':''):'Google: <b>no profile matched</b> (may not show on Maps at all).');
   out.push(b.website?'Website: <a href="'+esc(b.website)+'" target="_blank" rel="noopener">'+esc(String(b.website).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,''))+'</a>':'Website: <b>none found</b> (Growth package with a new site fits).');
